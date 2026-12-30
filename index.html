@@ -1,0 +1,4711 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="24 Rabbits" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<title>24 Rabbits: Outback Control</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%90%87%3C/text%3E%3C/svg%3E" />
+<meta name="description" content="1859년 호주 토끼 24마리에서 시작하는 2D 인크레멘탈 호드 서바이벌" />
+<style>
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: #1d1510;
+    color: #261a12;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  #app {
+    position: relative;
+    width: 100%;
+    height: 100dvh;
+    max-width: 520px;
+    margin: 0 auto;
+    background: #f3e6cc;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+  }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: #f3e6cc;
+  }
+  .screen.active { display: flex; }
+
+  /* ===== LOBBY / STAGE SELECT ===== */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: #2b1d14;
+    color: #f8ecd4;
+    border-bottom: 2px solid #b6863c;
+    flex-shrink: 0;
+    gap: 8px;
+  }
+  .brand-title {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #f8ecd4;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .brand-year {
+    font-size: 11px;
+    font-weight: 700;
+    color: #2b1d14;
+    background: #e0b052;
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  .top-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .money-pill {
+    background: #3e2b1d;
+    border: 1px solid #c99a3b;
+    color: #ffd875;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+  }
+  .icon-btn {
+    background: #3e2b1d;
+    border: 1px solid #6b4e37;
+    color: #f3e6cc;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(0.93); }
+
+  /* Aristocrat Diorama Stage Area */
+  .diorama-wrap {
+    position: relative;
+    width: 100%;
+    height: 238px;
+    flex-shrink: 0;
+    background: #d8a060;
+    border-bottom: 3px solid #2b1d14;
+    overflow: hidden;
+  }
+  #dioramaCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .stage-nav-btn {
+    position: absolute;
+    top: 52%;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 50px;
+    background: rgba(43, 29, 20, 0.75);
+    border: 1.5px solid #e0b052;
+    color: #fff3d6;
+    font-size: 18px;
+    font-weight: 800;
+    border-radius: 10px;
+    cursor: pointer;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .stage-nav-btn:active { transform: translateY(-50%) scale(0.92); }
+  .stage-nav-btn.prev { left: 8px; }
+  .stage-nav-btn.next { right: 8px; }
+  .stage-nav-btn:disabled { opacity: 0.3; }
+
+  .speech-bubble {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    right: 10px;
+    background: rgba(255, 250, 238, 0.96);
+    border: 2px solid #2b1d14;
+    border-radius: 12px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #241811;
+    box-shadow: 0 3px 0 rgba(43, 29, 20, 0.3);
+    z-index: 3;
+    pointer-events: none;
+  }
+  .speech-speaker {
+    font-size: 11px;
+    color: #8f3524;
+    font-weight: 800;
+    margin-bottom: 1px;
+  }
+
+  .stage-badge-bar {
+    position: absolute;
+    bottom: 7px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 6px;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .stage-meta-card {
+    background: rgba(34, 22, 15, 0.9);
+    color: #faefd9;
+    padding: 5px 9px;
+    border-radius: 10px;
+    border: 1px solid #c99a3b;
+    pointer-events: auto;
+  }
+  .stage-name {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #ffde8a;
+  }
+  .stage-stats {
+    font-size: 11px;
+    color: #e4d2b4;
+    margin-top: 1px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mode-switch {
+    display: flex;
+    background: rgba(34, 22, 15, 0.92);
+    border: 1.5px solid #c99a3b;
+    border-radius: 10px;
+    padding: 2px;
+    pointer-events: auto;
+    flex-shrink: 0;
+  }
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: #cdb694;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 5px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .mode-btn.active.normal { background: #4f774b; color: #fff; }
+  .mode-btn.active.hard { background: #a81f6e; color: #fff; }
+  .mode-btn.locked { opacity: 0.45; }
+
+  /* Launch Strip */
+  .launch-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: #e9d7b5;
+    border-bottom: 2px solid #c8af83;
+    flex-shrink: 0;
+  }
+  .equipped-chip {
+    flex: 1;
+    min-width: 0;
+    background: #fff8ea;
+    border: 1.5px solid #a68657;
+    border-radius: 10px;
+    padding: 6px 9px;
+  }
+  .equipped-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #7c5c39;
+  }
+  .equipped-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: #261a12;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .start-btn {
+    background: linear-gradient(180deg, #b8332a, #8b1e18);
+    color: #fff7e6;
+    border: 2px solid #3c120d;
+    border-radius: 12px;
+    padding: 10px 18px;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    box-shadow: 0 3px 0 #3c120d;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .start-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #3c120d; }
+  .start-btn:disabled {
+    background: #8a7b6b;
+    border-color: #4f463e;
+    box-shadow: none;
+    color: #e2d8cb;
+  }
+
+  /* Upgrade Tabs */
+  .tabs-bar {
+    display: flex;
+    background: #dfcaa3;
+    border-bottom: 2px solid #bba072;
+    flex-shrink: 0;
+  }
+  .tab-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 9px 4px;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #6b4e34;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+  }
+  .tab-btn.active {
+    color: #24160e;
+    background: #f3e6cc;
+    border-bottom-color: #9e2a2b;
+  }
+
+  /* Scrollable Upgrade Panel */
+  .upgrade-scroll {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 10px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: #f3e6cc;
+  }
+
+  .weapon-picker {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 2px;
+  }
+  .w-pill {
+    background: #e9d7b5;
+    border: 2px solid #b59767;
+    border-radius: 10px;
+    padding: 7px 4px;
+    text-align: center;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .w-pill.selected {
+    background: #fff8ea;
+    border-color: #9e2a2b;
+    box-shadow: 0 2px 0 rgba(158, 42, 43, 0.35);
+  }
+  .w-pill.equipped::after {
+    content: "장착중";
+    font-size: 10px;
+    font-weight: 800;
+    background: #9e2a2b;
+    color: #fff;
+    padding: 1px 5px;
+    border-radius: 4px;
+    margin-top: 2px;
+  }
+  .w-pill.locked { opacity: 0.72; background: #dfd1b8; }
+  .w-pill-icon { font-size: 18px; line-height: 1.1; }
+  .w-pill-name { font-size: 11.5px; font-weight: 800; color: #2b1d14; }
+
+  .weapon-banner {
+    background: #fff9ec;
+    border: 1.5px solid #bfa172;
+    border-radius: 12px;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .weapon-banner-info { flex: 1; min-width: 0; }
+  .weapon-banner-title { font-size: 14px; font-weight: 900; color: #261a12; }
+  .weapon-banner-desc { font-size: 12px; color: #5f4733; margin-top: 2px; }
+  .weapon-banner-quote { font-size: 11.5px; color: #8c3a2b; font-style: italic; font-weight: 700; margin-top: 3px; }
+  .equip-btn {
+    border: 2px solid #2b1d14;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .equip-btn.ready { background: #4f774b; color: #fff; }
+  .equip-btn.active { background: #d6c3a1; color: #5a4632; border-color: #9e8765; }
+  .equip-btn.buy { background: #d69d33; color: #24160e; }
+  .equip-btn:disabled { opacity: 0.45; }
+
+  .upg-card {
+    background: #fffaf0;
+    border: 1.5px solid #cbb184;
+    border-radius: 12px;
+    padding: 9px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .upg-card.milestone { border-color: #9e2a2b; background: #fff5e6; }
+  .upg-info { flex: 1; min-width: 0; }
+  .upg-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .upg-name { font-size: 13px; font-weight: 800; color: #261a12; }
+  .upg-lv {
+    font-size: 11px;
+    font-weight: 800;
+    color: #7c562c;
+    background: #efe0c1;
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .upg-desc { font-size: 12px; color: #604835; margin-top: 2px; }
+  .upg-tip { font-size: 11.5px; color: #9e2a2b; font-weight: 800; margin-top: 2px; }
+  .upg-buy {
+    min-width: 78px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 2px solid #2b1d14;
+    background: #e5b24c;
+    color: #23160d;
+    font-size: 12.5px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 0 2px 0 #2b1d14;
+  }
+  .upg-buy:active { transform: translateY(1px); box-shadow: 0 1px 0 #2b1d14; }
+  .upg-buy:disabled {
+    background: #d8ccb8;
+    color: #7d6f5f;
+    border-color: #a89982;
+    box-shadow: none;
+  }
+  .upg-buy.maxed {
+    background: #4f774b;
+    color: #fff;
+    border-color: #2b4528;
+    box-shadow: none;
+  }
+
+  /* ===== GAMEPLAY SCREEN ===== */
+  #gameScreen {
+    background: #2b1d14;
+    touch-action: none;
+  }
+  .arena-wrap {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+    touch-action: none;
+  }
+  #bgCanvas, #glCanvas, #fxCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+  #bgCanvas, #fxCanvas { pointer-events: none; }
+
+  /* HUD */
+  .hud-top {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + 6px);
+    left: 8px;
+    right: 8px;
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .hud-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .hud-box {
+    background: rgba(29, 21, 16, 0.86);
+    border: 1.5px solid rgba(224, 176, 82, 0.78);
+    border-radius: 10px;
+    padding: 5px 9px;
+    color: #fdf2dc;
+    font-size: 12px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    pointer-events: auto;
+  }
+  .pop-box {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .pop-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+  .bar-track {
+    width: 100%;
+    height: 9px;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+  }
+  .bar-fill { height: 100%; width: 0%; transition: width 0.08s linear; position: relative; z-index: 2; }
+  .bar-fill.pop { background: linear-gradient(90deg, #62b856, #e5b24c, #d93829); }
+  .bar-preview {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 0%;
+    z-index: 1;
+    background: repeating-linear-gradient(
+      -45deg,
+      rgba(255, 190, 92, 0.8),
+      rgba(255, 190, 92, 0.8) 4px,
+      rgba(255, 110, 68, 0.45) 4px,
+      rgba(255, 110, 68, 0.45) 8px
+    );
+    transition: left 0.08s linear, width 0.08s linear;
+  }
+  .bar-preview.danger {
+    background: repeating-linear-gradient(
+      -45deg,
+      rgba(255, 78, 78, 0.95),
+      rgba(255, 78, 78, 0.95) 4px,
+      rgba(180, 20, 20, 0.65) 4px,
+      rgba(180, 20, 20, 0.65) 8px
+    );
+  }
+  .pop-next {
+    color: #ffbe66;
+    font-size: 11px;
+    font-weight: 800;
+    margin-left: 4px;
+  }
+  .pop-next.danger {
+    color: #ff6e6e;
+  }
+  .bar-fill.breed { background: linear-gradient(90deg, #f2b749, #ff5d47); }
+  .bar-fill.xp { background: linear-gradient(90deg, #4da8da, #73d2de); }
+  .plague-marker {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2.5px;
+    background: #7dff5b;
+    box-shadow: 0 0 6px #7dff5b;
+  }
+
+  .hud-mini-bars {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .hud-pause-btn {
+    background: rgba(29, 21, 16, 0.88);
+    border: 1.5px solid #e0b052;
+    color: #fff3d6;
+    border-radius: 10px;
+    width: 34px;
+    height: 34px;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+    pointer-events: auto;
+    flex-shrink: 0;
+  }
+
+  .alert-banner {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + 92px);
+    left: 12px;
+    right: 12px;
+    z-index: 12;
+    pointer-events: none;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .alert-banner.show { opacity: 1; transform: translateY(0) scale(1); }
+  .alert-inner {
+    display: inline-block;
+    max-width: 100%;
+    padding: 8px 13px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 900;
+    color: #fff;
+    border: 2px solid #fff;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  }
+  .alert-inner.plague { background: rgba(34, 112, 34, 0.95); border-color: #a4ff85; }
+  .alert-inner.mutant { background: rgba(158, 22, 115, 0.96); border-color: #ff9ce8; }
+  .alert-inner.timestop { background: rgba(24, 24, 34, 0.95); border-color: #ffd875; color: #ffe899; }
+
+  .hud-bottom-strip {
+    position: absolute;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+    left: 10px;
+    right: 10px;
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .status-pill {
+    background: rgba(29, 21, 16, 0.84);
+    border: 1px solid rgba(224, 176, 82, 0.55);
+    color: #f3e6cc;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .status-pill.mutant-count {
+    border-color: #ff66d9;
+    color: #ffb8ee;
+    background: rgba(88, 12, 66, 0.9);
+  }
+  .auto-toggle-pill {
+    pointer-events: auto;
+    cursor: pointer;
+    border: 1.5px solid #c99a3b;
+    background: rgba(43, 29, 20, 0.9);
+    color: #e2cfa9;
+    transition: transform 0.1s, background 0.15s;
+  }
+  .auto-toggle-pill.on {
+    background: rgba(58, 108, 54, 0.92);
+    border-color: #9be88d;
+    color: #f4ffef;
+  }
+  .auto-toggle-pill:active { transform: scale(0.94); }
+  .hud-speed-btn {
+    background: rgba(29, 21, 16, 0.88);
+    border: 1.5px solid #e0b052;
+    color: #ffe28a;
+    border-radius: 10px;
+    padding: 0 9px;
+    height: 34px;
+    font-size: 12.5px;
+    font-weight: 900;
+    cursor: pointer;
+    pointer-events: auto;
+    flex-shrink: 0;
+  }
+  .hud-speed-btn.fast {
+    background: #9e2a2b;
+    border-color: #ffd875;
+    color: #fff;
+  }
+  .deck-pill {
+    pointer-events: auto;
+    cursor: pointer;
+    border: 1.5px solid #e0b052;
+    background: rgba(48, 32, 18, 0.92);
+    color: #ffe49c;
+  }
+  .deck-pill:active { transform: scale(0.94); }
+  .deck-item {
+    background: #fffaf0;
+    border: 1.5px solid #c6aa7d;
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 7px;
+  }
+  .deck-item-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 900;
+    font-size: 13px;
+    color: #24160e;
+  }
+  .deck-item-lore {
+    font-size: 12px;
+    color: #543e2c;
+    margin-top: 3px;
+  }
+  .deck-item-mech {
+    font-size: 11px;
+    font-weight: 800;
+    color: #9e2a2b;
+    margin-top: 2px;
+  }
+
+  /* ===== MODALS ===== */
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(18, 12, 8, 0.78);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 30;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal-box {
+    width: 100%;
+    max-width: 420px;
+    max-height: 86dvh;
+    overflow-y: auto;
+    background: #f6ead2;
+    border: 3px solid #2b1d14;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  }
+  .modal-title {
+    font-size: 17px;
+    font-weight: 900;
+    color: #24160e;
+    text-align: center;
+    margin: 0 0 4px;
+  }
+  .modal-sub {
+    font-size: 12px;
+    color: #6b4e35;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+
+  .draft-list { display: flex; flex-direction: column; gap: 8px; }
+  .draft-card {
+    background: #fffaf0;
+    border: 2px solid #b59462;
+    border-radius: 12px;
+    padding: 10px 12px;
+    text-align: left;
+    cursor: pointer;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    box-shadow: 0 3px 0 rgba(43, 29, 20, 0.25);
+  }
+  .draft-card:active { transform: scale(0.98); }
+  .draft-card.rare { border-color: #2d7db5; background: #f2f9ff; }
+  .draft-card.legendary {
+    border-color: #b8332a;
+    background: #fff4df;
+    box-shadow: 0 3px 0 rgba(184, 51, 42, 0.35);
+  }
+  .draft-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .draft-name { font-size: 14px; font-weight: 900; color: #24160e; }
+  .draft-tag {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: #e5d2b0;
+    color: #4f3822;
+  }
+  .draft-card.rare .draft-tag { background: #2d7db5; color: #fff; }
+  .draft-card.legendary .draft-tag { background: #b8332a; color: #fff; }
+  .draft-desc { font-size: 12.5px; color: #4b3828; }
+  .draft-tip { font-size: 11.5px; font-weight: 800; color: #9e2a2b; font-style: italic; }
+
+  .modal-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .btn-primary, .btn-secondary {
+    flex: 1;
+    padding: 11px 12px;
+    border-radius: 11px;
+    border: 2px solid #2b1d14;
+    font-size: 13.5px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .btn-primary { background: #b8332a; color: #fff8eb; box-shadow: 0 2px 0 #2b1d14; }
+  .btn-secondary { background: #e2cfa9; color: #2b1d14; box-shadow: 0 2px 0 #2b1d14; }
+  .btn-primary:active, .btn-secondary:active { transform: translateY(1px); }
+  .btn-secondary:disabled { opacity: 0.45; box-shadow: none; }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin: 10px 0;
+  }
+  .res-stat {
+    background: #fff9ec;
+    border: 1.5px solid #c9af82;
+    border-radius: 10px;
+    padding: 8px;
+    text-align: center;
+  }
+  .res-stat-k { font-size: 11px; color: #75583c; font-weight: 700; }
+  .res-stat-v { font-size: 15px; color: #24160e; font-weight: 900; font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 0;
+    border-bottom: 1px solid #d5be96;
+    gap: 10px;
+  }
+  .setting-row:last-child { border-bottom: none; }
+  .toggle-pill {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1.5px solid #2b1d14;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    background: #dfd0b3;
+    color: #3a291b;
+  }
+  .toggle-pill.on { background: #4f774b; color: #fff; }
+  .toggle-pill.danger { background: #b8332a; color: #fff; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- ===== LOBBY / STAGE SELECT SCREEN ===== -->
+  <section id="lobbyScreen" class="screen active">
+    <header class="top-bar">
+      <div class="brand-title">
+        <span class="brand-year">1859</span>
+        <span>24 RABBITS</span>
+      </div>
+      <div class="top-right">
+        <div class="money-pill" id="lobbyMoney">$0</div>
+        <button class="icon-btn" id="btnSound" title="소리 켜기/끄기">🔊</button>
+        <button class="icon-btn" id="btnSettings" title="설정">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Aristocrat Burial Live Diorama -->
+    <div class="diorama-wrap" id="dioramaWrap">
+      <canvas id="dioramaCanvas"></canvas>
+      <div class="speech-bubble">
+        <div class="speech-speaker" id="aristocratSpeaker">토머스 오스틴 경 (1859)</div>
+        <div id="aristocratQuote">"고작 토끼 몇 마리일 뿐이야. 사냥감이 좀 있어야지, 허허."</div>
+      </div>
+      <button class="stage-nav-btn prev" id="btnPrevStage" aria-label="이전 스테이지">◀</button>
+      <button class="stage-nav-btn next" id="btnNextStage" aria-label="다음 스테이지">▶</button>
+      <div class="stage-badge-bar">
+        <div class="stage-meta-card">
+          <div class="stage-name" id="stageTitle">Stage 1 · 바원 파크 (근원지)</div>
+          <div class="stage-stats" id="stageStats">시작 24마리 · 한계 1,000 · 번식 4.5s</div>
+        </div>
+        <div class="mode-switch">
+          <button class="mode-btn active normal" id="btnModeNormal">노멀</button>
+          <button class="mode-btn hard locked" id="btnModeHard">하드 🔒</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Equipped Weapon & Launch Button -->
+    <div class="launch-strip">
+      <div class="equipped-chip">
+        <div class="equipped-label">선택 장착 무기</div>
+        <div class="equipped-name" id="equippedSummary">✊ 맨손</div>
+      </div>
+      <button class="start-btn" id="btnStartRun">출격!</button>
+    </div>
+
+    <!-- Permanent Upgrade Category Tabs -->
+    <nav class="tabs-bar" id="tabsBar">
+      <button class="tab-btn active" data-tab="gentleman">🎩 신사</button>
+      <button class="tab-btn" data-tab="weapons">⚔️ 무기</button>
+      <button class="tab-btn" data-tab="lure">💗 유인</button>
+      <button class="tab-btn" data-tab="quarantine">🪶 용병/변이</button>
+    </nav>
+
+    <main class="upgrade-scroll" id="upgradeList"></main>
+  </section>
+
+  <!-- ===== GAMEPLAY SCREEN ===== -->
+  <section id="gameScreen" class="screen">
+    <div class="arena-wrap" id="arenaWrap">
+      <canvas id="bgCanvas"></canvas>
+      <canvas id="glCanvas"></canvas>
+      <canvas id="fxCanvas"></canvas>
+
+      <div class="hud-top">
+        <div class="hud-row">
+          <div class="hud-box pop-box">
+            <div class="pop-head">
+              <span><span id="hudPopLabel">🐇 24 / 1,000</span><span id="hudPopNext" class="pop-next">(+60)</span></span>
+              <span id="hudCash" style="color:#ffd875;">+$0</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill pop" id="hudPopBar"></div>
+              <div class="bar-preview" id="hudPopPreview"></div>
+              <div class="plague-marker" id="hudPlagueMark" title="정부 긴급 방역 임계치"></div>
+            </div>
+          </div>
+          <button class="hud-speed-btn" id="btnSpeed" aria-label="배속 전환">1x</button>
+          <button class="hud-pause-btn" id="btnPause" aria-label="일시정지">❚❚</button>
+        </div>
+
+        <div class="hud-mini-bars">
+          <div class="hud-box" style="padding:4px 8px;">
+            <div class="pop-head" style="font-size:11px;">
+              <span id="hudBreedLabel">번식 턴</span>
+              <span id="hudBreedSec">4.5s</span>
+            </div>
+            <div class="bar-track" style="height:6px;margin-top:2px;">
+              <div class="bar-fill breed" id="hudBreedBar"></div>
+            </div>
+          </div>
+          <div class="hud-box" style="padding:4px 8px;">
+            <div class="pop-head" style="font-size:11px;">
+              <span id="hudLvLabel">LV.1</span>
+              <span id="hudKills">0 처치</span>
+            </div>
+            <div class="bar-track" style="height:6px;margin-top:2px;">
+              <div class="bar-fill xp" id="hudXpBar"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="alert-banner" id="alertBanner">
+        <div class="alert-inner plague" id="alertInner"></div>
+      </div>
+
+      <div class="hud-bottom-strip">
+        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+          <div class="status-pill" id="hudStagePill">Stage 1 · 노멀</div>
+          <div class="status-pill mutant-count" id="hudMutantPill" style="display:none;">⚡ 변이 0</div>
+          <div class="status-pill" id="hudTimeStopPill" style="display:none; border-color:#ffd875; color:#ffe899;">⏱ 시간정지</div>
+        </div>
+        <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;">
+          <button class="status-pill deck-pill" id="btnDeck">🃏 덱</button>
+          <button class="status-pill auto-toggle-pill on" id="btnAutoMove">🤖 자동 ON</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== DECK / BUREAUCRACY LOG MODAL ===== -->
+  <div class="modal-backdrop" id="deckModal">
+    <div class="modal-box">
+      <h2 class="modal-title">🃏 현재 덱 &amp; 행정 일지</h2>
+      <div class="modal-sub">이번 판에 적용 중인 무기·펫·시너지 진화 현황</div>
+      <div id="deckList"></div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="btnCloseDeck">관전으로 돌아가기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== LEVEL-UP IN-GAME RANDOM UPGRADE MODAL ===== -->
+  <div class="modal-backdrop" id="draftModal">
+    <div class="modal-box">
+      <h2 class="modal-title" id="draftTitle">✨ 현장 강화 선택 (LV.2)</h2>
+      <div class="modal-sub" id="draftSub">이번 판에만 적용되는 랜덤 증강 1개를 선택하세요</div>
+      <div class="draft-list" id="draftList"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="btnReroll">🎲 리롤 (0)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== RESULT MODAL ===== -->
+  <div class="modal-backdrop" id="resultModal">
+    <div class="modal-box">
+      <h2 class="modal-title" id="resTitle">호주 생태계 붕괴!</h2>
+      <div class="modal-sub" id="resQuote">"고작 토끼 몇 마리였는데..."</div>
+      <div class="result-grid">
+        <div class="res-stat"><div class="res-stat-k">직접 처치</div><div class="res-stat-v" id="resKills">0</div></div>
+        <div class="res-stat"><div class="res-stat-k">획득 포상금</div><div class="res-stat-v" id="resCash" style="color:#9e5f08;">+$0</div></div>
+        <div class="res-stat"><div class="res-stat-k">진행 시간</div><div class="res-stat-v" id="resPlagueLost">0.0s</div></div>
+        <div class="res-stat"><div class="res-stat-k">적응 개체 처치</div><div class="res-stat-v" id="resMutantKills" style="color:#a81f6e;">0</div></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="btnToLobby">정비소로</button>
+        <button class="btn-primary" id="btnRetry">바로 재도전</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PAUSE MODAL ===== -->
+  <div class="modal-backdrop" id="pauseModal">
+    <div class="modal-box">
+      <h2 class="modal-title">일시정지</h2>
+      <div class="modal-sub" id="pauseInfo">현재 보유 포상금은 중도 철수 시에도 정산됩니다.</div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="btnRetreat">철수 및 정산</button>
+        <button class="btn-primary" id="btnResume">계속 사냥</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SETTINGS MODAL ===== -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-box">
+      <h2 class="modal-title">설정 및 샌드박스</h2>
+      <div class="modal-sub">혼자 놀기 편한 옵션을 제공합니다.</div>
+      <div class="setting-row">
+        <div>
+          <div style="font-weight:800;font-size:13px;">근처 토끼 자동 이동 (방치/관전)</div>
+          <div style="font-size:11.5px;color:#6b4e35;">손 떼면 자동으로 토끼·변이 개체 추격 (드래그 시 즉시 수동 개입)</div>
+        </div>
+        <button class="toggle-pill on" id="setAutoMoveToggle">ON</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div style="font-weight:800;font-size:13px;">효과음 (Web Audio)</div>
+          <div style="font-size:11.5px;color:#6b4e35;">아이폰 사파리 터치 시 자동 활성화</div>
+        </div>
+        <button class="toggle-pill on" id="setSoundToggle">ON</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div style="font-weight:800;font-size:13px;">자유 해금 (전체 스테이지·하드)</div>
+          <div style="font-size:11.5px;color:#6b4e35;">20,000마리 대륙/귀족 매몰 즉시 체험</div>
+        </div>
+        <button class="toggle-pill" id="setSandboxToggle">OFF</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div style="font-weight:800;font-size:13px;">렌더러 정보</div>
+          <div style="font-size:11.5px;color:#6b4e35;" id="rendererInfo">WebGL2 인스턴싱 확인 중...</div>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div style="font-weight:800;font-size:13px;">세이브 초기화</div>
+          <div style="font-size:11.5px;color:#6b4e35;">모든 영구 업그레이드와 재화 초기화</div>
+        </div>
+        <button class="toggle-pill danger" id="btnResetSave">초기화</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="btnCloseSettings">닫기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. CONSTANTS, STAGES, WEAPONS, UPGRADE DEFINITIONS
+  // =========================================================================
+  const MAX_RABBITS = 22000;
+  const FLAG_ADAPTED = 1;
+  const FLAG_INFECTED = 2;
+  const FLAG_LURED = 4;
+  const FLAG_KNOCKED = 8;
+
+  const STAGES = [
+    {
+      id: 0,
+      name: 'Stage 1 · 바원 파크 (근원지)',
+      shortName: '1859 바원 파크',
+      speaker: '토머스 오스틴 경 (1859)',
+      quote: '"고작 토끼 몇 마리일 뿐이야. 사냥감이 좀 있어야지, 허허."',
+      startAdults: 24,
+      startJuvs: 0,
+      startKits: 0,
+      startMutants: 0,
+      cap: 1000,
+      breedTime: 4.5,
+      worldW: 680,
+      worldH: 1020,
+      hpMult: 1.0,
+      fleeSpeed: 54,
+      bountyMult: 1.0,
+      clearBonus: 180,
+      groundBg: '#c9a66b',
+      groundPatch: '#b49257',
+      grassColor: '#6f8f4f',
+      dioramaRabbits: 5,
+      dioramaPile: 0.08,
+      pose: 0
+    },
+    {
+      id: 1,
+      name: 'Stage 2 · 빅토리아 목초지',
+      shortName: '빅토리아 목초지',
+      speaker: '토머스 오스틴 경 (1862)',
+      quote: '"어... 생각보다 빨리 불어나네? 뭐, 곧 잡히겠지."',
+      startAdults: 55,
+      startJuvs: 35,
+      startKits: 30,
+      startMutants: 0,
+      cap: 3000,
+      breedTime: 4.1,
+      worldW: 920,
+      worldH: 1380,
+      hpMult: 1.7,
+      fleeSpeed: 72,
+      bountyMult: 2.2,
+      clearBonus: 750,
+      groundBg: '#cf9b5a',
+      groundPatch: '#ba8546',
+      grassColor: '#7a8a43',
+      dioramaRabbits: 32,
+      dioramaPile: 0.30,
+      pose: 1
+    },
+    {
+      id: 2,
+      name: 'Stage 3 · 아웃백 대초원',
+      shortName: '아웃백 대초원',
+      speaker: '토머스 오스틴 경 (1866)',
+      quote: '"잠깐, 울타리가 뚫렸다고?! 누가 당근 좀 치워!!"',
+      startAdults: 160,
+      startJuvs: 120,
+      startKits: 120,
+      startMutants: 0,
+      cap: 8000,
+      breedTime: 3.7,
+      worldW: 1280,
+      worldH: 1920,
+      hpMult: 2.8,
+      fleeSpeed: 90,
+      bountyMult: 4.5,
+      clearBonus: 2800,
+      groundBg: '#c97f47',
+      groundPatch: '#b56c38',
+      grassColor: '#8d7a3c',
+      dioramaRabbits: 75,
+      dioramaPile: 0.56,
+      pose: 2
+    },
+    {
+      id: 3,
+      name: 'Stage 4 · 오염된 방역지',
+      shortName: '오염된 방역지',
+      speaker: '토머스 오스틴 경 (1950)',
+      quote: '"전염병을 풀었는데... 저 보라색 놈은 왜 더 쌩쌩한 거야?!"',
+      startAdults: 320,
+      startJuvs: 260,
+      startKits: 220,
+      startMutants: 2,
+      cap: 15000,
+      breedTime: 3.5,
+      worldW: 1560,
+      worldH: 2340,
+      hpMult: 4.4,
+      fleeSpeed: 105,
+      bountyMult: 9.0,
+      clearBonus: 9500,
+      groundBg: '#b87649',
+      groundPatch: '#9f643e',
+      grassColor: '#6d7845',
+      dioramaRabbits: 135,
+      dioramaPile: 0.78,
+      pose: 3
+    },
+    {
+      id: 4,
+      name: 'Stage 5 · 붉은 대륙 전역',
+      shortName: '붉은 대륙 전역',
+      speaker: '토끼 더미 속 귀족',
+      quote: '"읍... 읍읍!! (고작 토끼 몇 마리였는데...)"',
+      startAdults: 620,
+      startJuvs: 480,
+      startKits: 400,
+      startMutants: 4,
+      cap: 20000,
+      breedTime: 3.1,
+      worldW: 1840,
+      worldH: 2760,
+      hpMult: 6.8,
+      fleeSpeed: 120,
+      bountyMult: 18.0,
+      clearBonus: 35000,
+      groundBg: '#b95f38',
+      groundPatch: '#a14f2d',
+      grassColor: '#7a5230',
+      dioramaRabbits: 220,
+      dioramaPile: 1.0,
+      pose: 4
+    }
+  ];
+
+  const WEAPONS = {
+    fists: {
+      id: 'fists',
+      icon: '✊',
+      name: '맨손',
+      unlockCost: 0,
+      desc: '초근접 무투. 사지 활용(4마리) → 권풍 → 초고속 공속 시 시간정지!',
+      quote: '"신사의 주먹과 발을 얕보지 마라."'
+    },
+    cricket: {
+      id: 'cricket',
+      icon: '🏏',
+      name: '크리켓 방망이',
+      unlockCost: 140,
+      desc: '넓은 광역 풀스윙과 홈런 넉백. 발정기 페로몬과 최고의 궁합.',
+      quote: '"신사의 스포츠입니다."'
+    },
+    pistol: {
+      id: 'pistol',
+      icon: '🔫',
+      name: '권총',
+      unlockCost: 520,
+      desc: '적응 개체·성체 최우선 고화력 저격. 관통·쌍권총·도탄 특화.',
+      quote: '"귀족의 호신용입니다."'
+    },
+    mg: {
+      id: 'mg',
+      icon: '💥',
+      name: '기관총',
+      unlockCost: 2200,
+      desc: '수천 마리 토끼 바다를 갈아버리는 멀티 배럴 폭풍 연사.',
+      quote: '"에뮤 전쟁 때보다 화력은 확실합니다."'
+    }
+  };
+
+  const META_UPGRADES = {
+    gentleman: [
+      { id: 'dmg', name: '기본 공격력', desc: '모든 무기의 기본 피해 +22%', max: 20, baseCost: 15, mult: 1.48 },
+      { id: 'aspd', name: '기본 공격 속도', desc: '공속 +12% (맨손 시간정지 해금 조건!)', max: 18, baseCost: 20, mult: 1.52 },
+      { id: 'move', name: '귀족의 보폭', desc: '이동 속도 +10%', max: 12, baseCost: 18, mult: 1.45 },
+      { id: 'bounty', name: '정부 포상금 인상', desc: '직접 처치 포상금 +25%', max: 18, baseCost: 25, mult: 1.52 },
+      { id: 'xp', name: '현장 학습', desc: '인게임 레벨업 경험치 +20%', max: 10, baseCost: 35, mult: 1.55 },
+      { id: 'reroll', name: '현장 리롤', desc: '판당 인게임 3지선다 리롤 횟수 +1', max: 5, baseCost: 80, mult: 2.1 }
+    ],
+    weapons: {
+      fists: [
+        { id: 'fists_limbs', name: '사지 활용', desc: '발까지 사용하여 한번에 4마리의 토끼를 공격합니다. (이후 +2마리씩)', max: 5, baseCost: 35, mult: 2.2, milestone: true },
+        { id: 'fists_range', name: '격투 간합', desc: '맨손 타격 사거리 및 권풍 범위 +18%', max: 10, baseCost: 25, mult: 1.52 },
+        { id: 'fists_wind', name: '권풍 & 충격파', desc: '펀치마다 전방 권풍 + 주변 충격파 방출 (레벨당 위력·크기↑)', max: 8, baseCost: 55, mult: 1.75, milestone: true },
+        { id: 'fists_timestop', name: '시간정지 감각', desc: '공속 2.15/s 이상 달성 시 주기적 시간정지 발동 (지속시간↑)', tip: '-어떻게 한거죠?', max: 6, baseCost: 160, mult: 2.0, milestone: true }
+      ],
+      cricket: [
+        { id: 'cricket_arc', name: '거대 스윙 반경', desc: '크리켓 방망이 길이 +16% · 타격 각도 확대', max: 10, baseCost: 60, mult: 1.55 },
+        { id: 'cricket_homerun', name: '홈런 넉백', desc: '맞은 토끼를 날려 뒤에 있는 토끼들을 연쇄 타격', max: 6, baseCost: 110, mult: 1.85, milestone: true },
+        { id: 'cricket_crit', name: '스위트 스팟', desc: '치명타 확률 +10% (피해 2배)', max: 7, baseCost: 90, mult: 1.65 }
+      ],
+      pistol: [
+        { id: 'pistol_adult', name: '성체·변이 특화탄', desc: '성체 및 적응 개체 대상 피해 +35%', max: 10, baseCost: 140, mult: 1.58 },
+        { id: 'pistol_pierce', name: '고관통 탄환', desc: '총알 기본 관통 수 +1', max: 6, baseCost: 200, mult: 1.95 },
+        { id: 'pistol_akimbo', name: '쌍권총 (아킴보)', desc: '양손 권총 장착 — 동시 2발 교차 저격', max: 1, baseCost: 650, mult: 1, milestone: true }
+      ],
+      mg: [
+        { id: 'mg_barrels', name: '멀티 배럴 증설', desc: '동시 발사 포신 +1 (최대 5열 탄막)', max: 4, baseCost: 600, mult: 2.3, milestone: true },
+        { id: 'mg_rof', name: '탄띠 고속 급탄', desc: '기관총 연사력 추가 +18%', max: 10, baseCost: 420, mult: 1.6 },
+        { id: 'mg_pierce', name: '철갑 탄두', desc: '기관총 탄환 관통 수 +1', max: 5, baseCost: 700, mult: 2.1 }
+      ]
+    },
+    lure: [
+      { id: 'lure_unlock', name: '토끼 발정기 루어', desc: '주변 토끼들의 도망(Flee)을 꺾고 내 근처로 유인합니다.', max: 1, baseCost: 45, mult: 1, milestone: true },
+      { id: 'lure_radius', name: '발정기 페로몬 · 유인 범위', desc: '페로몬이 퍼지는 반경 대폭 확장 (+24%)', max: 12, baseCost: 40, mult: 1.52, req: 'lure_unlock' },
+      { id: 'lure_strength', name: '발정기 페로몬 · 유인 강도', desc: '토끼를 끌어당기는 흡인력 대폭 강화 (+28%)', max: 12, baseCost: 45, mult: 1.54, req: 'lure_unlock' },
+      { id: 'lure_potent', name: '농축 페로몬', desc: '유인 중인 토끼가 받는 피해 +15%', max: 8, baseCost: 110, mult: 1.72, req: 'lure_unlock' }
+    ],
+    quarantine: [
+      { id: 'pet_start', name: '용병 사전 계약', desc: '출격 시 시종·드론·에뮤 용병대 중 1팀이 즉시 합류!', tip: '"혼자 사냥하는 건 귀족답지 않지."', max: 3, baseCost: 95, mult: 2.5, milestone: true },
+      { id: 'pet_power', name: '용병대 수당 인상', desc: '시종·구제 드론·에뮤 용병대 피해 +28%', max: 12, baseCost: 65, mult: 1.55 },
+      { id: 'mutant_dmg', name: '변이체 특공 탄약', desc: '0.1% 적응 개체(3배 번식) 대상 피해 +45%', max: 10, baseCost: 160, mult: 1.65 },
+      { id: 'mutant_bounty', name: '변이체 특별 현상금', desc: '적응 개체 직접 처치 시 포상금 추가 +50%', max: 8, baseCost: 220, mult: 1.75 }
+    ]
+  };
+
+  // =========================================================================
+  // 2. SAVE STATE MANAGEMENT
+  // =========================================================================
+  const SAVE_KEY = 'rabbits_outback_save_v1';
+
+  function createDefaultSave() {
+    return {
+      money: 0,
+      equippedWeapon: 'fists',
+      unlockedWeapons: { fists: true, cricket: false, pistol: false, mg: false },
+      upgrades: {},
+      unlockedStage: 0,
+      clearedNormal: [false, false, false, false, false],
+      clearedHard: [false, false, false, false, false],
+      selectedStage: 0,
+      selectedHard: false,
+      soundOn: true,
+      sandboxAll: false,
+      autoMove: true
+    };
+  }
+
+  let save = createDefaultSave();
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        save = Object.assign(createDefaultSave(), parsed);
+        save.unlockedWeapons = Object.assign({ fists: true, cricket: false, pistol: false, mg: false }, parsed.unlockedWeapons || {});
+        save.upgrades = Object.assign({}, parsed.upgrades || {});
+      }
+    } catch (e) {}
+  }
+  function persistSave() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+  }
+  loadSave();
+
+  function upgLv(id) { return save.upgrades[id] || 0; }
+  function upgCost(def) { return Math.floor(def.baseCost * Math.pow(def.mult, upgLv(def.id))); }
+  function fmtNum(n) {
+    if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+    if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+    if (n >= 1e4) return (n / 1e3).toFixed(1) + 'K';
+    return Math.floor(n).toLocaleString();
+  }
+
+  // =========================================================================
+  // 3. PROCEDURAL WEB AUDIO ENGINE (iOS SAFARI UNLOCK)
+  // =========================================================================
+  const SFX = {
+    ctx: null,
+    lastHit: 0,
+    unlock() {
+      if (!save.soundOn) return;
+      try {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      } catch (e) {}
+    },
+    tone(freq, endFreq, dur, type = 'sine', vol = 0.08, delay = 0) {
+      if (!save.soundOn || !this.ctx || this.ctx.state !== 'running') return;
+      const t = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(g);
+      g.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.01);
+    },
+    hit(kind) {
+      const now = performance.now();
+      if (now - this.lastHit < 42) return;
+      this.lastHit = now;
+      if (kind === 'fists') this.tone(180, 75, 0.06, 'triangle', 0.09);
+      else if (kind === 'cricket') this.tone(360, 140, 0.09, 'square', 0.07);
+      else if (kind === 'pistol') this.tone(540, 90, 0.09, 'sawtooth', 0.08);
+      else if (kind === 'mg') this.tone(420, 120, 0.045, 'sawtooth', 0.05);
+    },
+    pop() {
+      this.tone(420, 760, 0.075, 'sine', 0.07);
+      this.tone(520, 920, 0.06, 'sine', 0.05, 0.04);
+    },
+    plague() {
+      this.tone(240, 160, 0.25, 'sawtooth', 0.09);
+      this.tone(180, 120, 0.3, 'sawtooth', 0.09, 0.2);
+    },
+    mutant() {
+      this.tone(660, 990, 0.14, 'square', 0.09);
+      this.tone(880, 1320, 0.18, 'square', 0.09, 0.12);
+    },
+    timeStop() {
+      this.tone(320, 42, 0.55, 'sawtooth', 0.14);
+      this.tone(640, 80, 0.45, 'sine', 0.1, 0.05);
+    },
+    buy() { this.tone(520, 780, 0.08, 'triangle', 0.07); },
+    levelUp() {
+      this.tone(440, 554, 0.1, 'triangle', 0.08);
+      this.tone(554, 659, 0.1, 'triangle', 0.08, 0.08);
+      this.tone(659, 880, 0.18, 'triangle', 0.09, 0.16);
+    },
+    victory() {
+      [523, 659, 784, 1046].forEach((f, i) => this.tone(f, f * 1.02, 0.18, 'triangle', 0.09, i * 0.1));
+    }
+  };
+  document.addEventListener('pointerdown', () => SFX.unlock(), { passive: true });
+  document.addEventListener('touchstart', () => SFX.unlock(), { passive: true });
+
+  // =========================================================================
+  // 4. PRE-BAKED 2D RABBIT SPRITE ATLAS
+  // =========================================================================
+  function createRabbitAtlas() {
+    const atlas = document.createElement('canvas');
+    atlas.width = 256;
+    atlas.height = 64;
+    const c = atlas.getContext('2d');
+
+    function drawRabbitCell(idx, scale, earLen, puffed) {
+      const cx = idx * 64 + 32;
+      const cy = 38;
+      c.save();
+      c.translate(cx, cy);
+      c.scale(scale, scale);
+
+      // Shadow
+      c.fillStyle = 'rgba(0,0,0,0.22)';
+      c.beginPath();
+      c.ellipse(0, 13, 14, 5.5, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // Fluffy tail
+      c.fillStyle = '#ffffff';
+      c.strokeStyle = '#3c2a1e';
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.arc(-12, 4, 5.5, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+
+      // Back ear
+      c.fillStyle = '#e7d9c6';
+      c.beginPath();
+      c.ellipse(4, -12 - earLen * 0.35, 4.2, earLen, -0.22, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+
+      // Body
+      c.fillStyle = puffed ? '#fff2ee' : '#f7efe3';
+      c.beginPath();
+      c.ellipse(0, 2, puffed ? 14.5 : 12.5, puffed ? 12.5 : 10.5, 0, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+
+      // Head
+      c.fillStyle = puffed ? '#fff4f0' : '#faf4eb';
+      c.beginPath();
+      c.arc(8, -5, 8.8, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+
+      // Front ear
+      c.fillStyle = '#faf4eb';
+      c.beginPath();
+      c.ellipse(9, -14 - earLen * 0.35, 4.4, earLen, 0.16, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#f2a4a8';
+      c.beginPath();
+      c.ellipse(9.2, -14 - earLen * 0.35, 2.0, earLen * 0.62, 0.16, 0, Math.PI * 2);
+      c.fill();
+
+      // Eye
+      c.fillStyle = '#1e140e';
+      c.beginPath();
+      c.arc(11.5, -6, 2.1, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#fff';
+      c.beginPath();
+      c.arc(12.2, -6.8, 0.8, 0, Math.PI * 2);
+      c.fill();
+
+      // Nose
+      c.fillStyle = puffed ? '#ff5964' : '#eb8a90';
+      c.beginPath();
+      c.arc(15.5, -3.8, puffed ? 2.6 : 1.8, 0, Math.PI * 2);
+      c.fill();
+
+      c.restore();
+    }
+
+    drawRabbitCell(0, 0.72, 6.5, false);
+    drawRabbitCell(1, 0.88, 9.0, false);
+    drawRabbitCell(2, 1.04, 11.2, false);
+    drawRabbitCell(3, 1.12, 11.8, true);
+    return atlas;
+  }
+  const rabbitAtlas = createRabbitAtlas();
+
+  // =========================================================================
+  // 5. WEBGL2 INSTANCED RENDERER (UP TO 22,000 RABBITS @ 60FPS) + 2D FALLBACK
+  // =========================================================================
+  class RabbitRenderer {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.gl = null;
+      this.ctx2d = null;
+      this.isWebGL2 = false;
+      this.instanceData = new Float32Array(MAX_RABBITS * 8);
+      this.init();
+    }
+
+    init() {
+      try {
+        const gl = this.canvas.getContext('webgl2', {
+          alpha: true,
+          antialias: false,
+          depth: false,
+          powerPreference: 'high-performance'
+        });
+        if (!gl) throw new Error('No WebGL2');
+        this.gl = gl;
+        this.isWebGL2 = true;
+
+        const vsSrc = `#version 300 es
+        precision highp float;
+        layout(location=0) in vec2 aPos;
+        layout(location=1) in vec2 aUv;
+        layout(location=2) in vec4 aInst0; // x, y, size, flipX
+        layout(location=3) in vec4 aInst1; // spriteIdx, tintMode, hopY, flash
+
+        uniform vec2 uWorldSize;
+        uniform vec4 uViewport; // ox, oy, sx, sy
+
+        out vec2 vUv;
+        out float vTint;
+        out float vFlash;
+
+        void main() {
+          vec2 local = aPos;
+          local.x *= aInst0.w;
+          vec2 world = aInst0.xy + vec2(local.x, local.y - aInst1.z) * aInst0.z;
+          vec2 ndc = vec2(
+            (world.x / uWorldSize.x) * 2.0 - 1.0,
+            1.0 - (world.y / uWorldSize.y) * 2.0
+          );
+          gl_Position = vec4(ndc * uViewport.zw + uViewport.xy, 0.0, 1.0);
+          float uStart = aInst1.x * 0.25;
+          vUv = vec2(uStart + aUv.x * 0.25, aUv.y);
+          vTint = aInst1.y;
+          vFlash = aInst1.w;
+        }`;
+
+        const fsSrc = `#version 300 es
+        precision mediump float;
+        uniform sampler2D uTex;
+        uniform float uTimeStop;
+        in vec2 vUv;
+        in float vTint;
+        in float vFlash;
+        out vec4 outColor;
+
+        void main() {
+          vec4 c = texture(uTex, vUv);
+          if (c.a < 0.08) discard;
+          if (vTint > 3.5) {
+            c.rgb = mix(c.rgb, vec3(1.0, 0.18, 0.85), 0.58);
+          } else if (vTint > 2.5) {
+            c.rgb = mix(c.rgb, vec3(0.32, 0.92, 0.24), 0.55);
+          } else if (vTint > 1.5) {
+            c.rgb = mix(c.rgb, vec3(1.0, 0.48, 0.72), 0.34);
+          } else if (vTint > 0.5) {
+            c.rgb *= vec3(0.95, 0.88, 0.78);
+          }
+          if (vFlash > 0.01) {
+            c.rgb = mix(c.rgb, vec3(1.0, 1.0, 1.0), min(1.0, vFlash));
+          }
+          if (uTimeStop > 0.01) {
+            float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+            vec3 ts = mix(vec3(lum), vec3(0.85 - lum * 0.5, 0.88 - lum * 0.35, 1.0 - lum * 0.2), 0.45);
+            c.rgb = mix(c.rgb, ts, uTimeStop);
+          }
+          outColor = c;
+        }`;
+
+        const compile = (type, src) => {
+          const sh = gl.createShader(type);
+          gl.shaderSource(sh, src);
+          gl.compileShader(sh);
+          if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+          return sh;
+        };
+        const prog = gl.createProgram();
+        gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+        gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+        this.prog = prog;
+        this.uWorldSize = gl.getUniformLocation(prog, 'uWorldSize');
+        this.uViewport = gl.getUniformLocation(prog, 'uViewport');
+        this.uTimeStop = gl.getUniformLocation(prog, 'uTimeStop');
+
+        const quad = new Float32Array([
+          -0.5, -0.5, 0, 0,
+           0.5, -0.5, 1, 0,
+          -0.5,  0.5, 0, 1,
+          -0.5,  0.5, 0, 1,
+           0.5, -0.5, 1, 0,
+           0.5,  0.5, 1, 1
+        ]);
+        this.vao = gl.createVertexArray();
+        gl.bindVertexArray(this.vao);
+
+        const qBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, qBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0);
+        gl.enableVertexAttribArray(1);
+        gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8);
+
+        this.instBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.instBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, this.instanceData.byteLength, gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(2);
+        gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 32, 0);
+        gl.vertexAttribDivisor(2, 1);
+        gl.enableVertexAttribArray(3);
+        gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 32, 16);
+        gl.vertexAttribDivisor(3, 1);
+        gl.bindVertexArray(null);
+
+        this.tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, this.tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, rabbitAtlas);
+
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      } catch (err) {
+        this.isWebGL2 = false;
+        this.gl = null;
+        this.ctx2d = this.canvas.getContext('2d');
+      }
+      document.getElementById('rendererInfo').textContent = this.isWebGL2
+        ? 'WebGL2 Instanced (최대 20,000마리 1-DrawCall)'
+        : 'Canvas 2D 폴백 모드';
+    }
+
+    resize(w, h, dpr) {
+      this.canvas.width = Math.max(1, Math.floor(w * dpr));
+      this.canvas.height = Math.max(1, Math.floor(h * dpr));
+      if (this.isWebGL2) {
+        this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+      }
+    }
+
+    render(count, worldW, worldH, viewRect, timeStopAlpha, preBreedWarn, sim) {
+      if (this.isWebGL2) {
+        const gl = this.gl;
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        if (count <= 0) return;
+
+        const data = this.instanceData;
+        const baseSprite = Math.max(26, Math.min(48, worldW * 0.056));
+        const rx = sim.rx, ry = sim.ry, rvx = sim.rvx, rStage = sim.rStage,
+              rFlags = sim.rFlags, rTimer = sim.rTimer, rFlash = sim.rFlash, rSeed = sim.rSeed;
+
+        let idx = 0;
+        for (let i = 0; i < count; i++) {
+          const st = rStage[i];
+          const fl = rFlags[i];
+          const adapted = (fl & FLAG_ADAPTED) !== 0;
+          let spriteIdx = st;
+          let size = baseSprite;
+          if (st === 2 && preBreedWarn) {
+            spriteIdx = 3;
+            size *= 1.08 + Math.sin(rTimer[i] * 24) * 0.06;
+          }
+          if (adapted) size *= 1.24;
+
+          let tint = (rSeed[i] & 1) ? 1.0 : 0.0;
+          if (adapted) tint = 4.0;
+          else if (fl & FLAG_INFECTED) tint = 3.0;
+          else if (fl & FLAG_LURED) tint = 2.0;
+
+          const hop = Math.abs(Math.sin(rTimer[i] * 7.5)) * 0.16;
+          data[idx++] = rx[i];
+          data[idx++] = ry[i];
+          data[idx++] = size;
+          data[idx++] = rvx[i] < -1 ? -1.0 : 1.0;
+          data[idx++] = spriteIdx;
+          data[idx++] = tint;
+          data[idx++] = hop;
+          data[idx++] = rFlash[i];
+        }
+
+        const cw = this.canvas.width;
+        const ch = this.canvas.height;
+        const sx = viewRect.w / cw;
+        const sy = viewRect.h / ch;
+        const ox = ((viewRect.x + viewRect.w * 0.5) / cw) * 2.0 - 1.0;
+        const oy = 1.0 - ((viewRect.y + viewRect.h * 0.5) / ch) * 2.0;
+
+        gl.useProgram(this.prog);
+        gl.bindVertexArray(this.vao);
+        gl.uniform2f(this.uWorldSize, worldW, worldH);
+        gl.uniform4f(this.uViewport, ox, oy, sx, sy);
+        gl.uniform1f(this.uTimeStop, timeStopAlpha);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.instBuf);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, count * 8));
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, count);
+        gl.bindVertexArray(null);
+      } else if (this.ctx2d) {
+        const c = this.ctx2d;
+        c.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        const scale = viewRect.w / worldW;
+        const baseSprite = Math.max(26, Math.min(48, worldW * 0.056)) * scale;
+        const rx = sim.rx, ry = sim.ry, rStage = sim.rStage, rFlags = sim.rFlags;
+        for (let i = 0; i < count; i++) {
+          const sx = viewRect.x + rx[i] * scale;
+          const sy = viewRect.y + ry[i] * scale;
+          const st = rStage[i];
+          const sz = baseSprite * ((rFlags[i] & FLAG_ADAPTED) ? 1.24 : 1.0);
+          c.drawImage(rabbitAtlas, st * 64, 0, 64, 64, sx - sz * 0.5, sy - sz * 0.5, sz, sz);
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 6. STAGE SELECT LIVE DIORAMA: BRITISH ARISTOCRAT RABBIT BURIAL!
+  // =========================================================================
+  const dioramaCanvas = document.getElementById('dioramaCanvas');
+  const dCtx = dioramaCanvas.getContext('2d');
+  let dioramaBunnies = [];
+  let dioramaTime = 0;
+
+  function rebuildDioramaBunnies(stage) {
+    dioramaBunnies = [];
+    const n = stage.dioramaRabbits;
+    for (let i = 0; i < n; i++) {
+      const layer = i < n * 0.25 ? 0 : 1;
+      const isMutant = (stage.id >= 3 && i % 19 === 0);
+      dioramaBunnies.push({
+        x: 0.05 + Math.random() * 0.90,
+        pileRank: Math.random(),
+        phase: Math.random() * Math.PI * 2,
+        speed: 3.5 + Math.random() * 3.5,
+        dir: Math.random() < 0.5 ? -1 : 1,
+        stage: Math.random() < 0.4 ? 2 : (Math.random() < 0.7 ? 1 : 0),
+        layer,
+        isMutant,
+        size: 20 + Math.random() * 14
+      });
+    }
+    dioramaBunnies.sort((a, b) => (a.layer - b.layer) || (b.pileRank - a.pileRank));
+  }
+
+  function drawAristocratPortrait(c, w, h, stage, t) {
+    const cx = w * 0.5;
+    const baseY = h - 14;
+    const pose = stage.pose;
+    const shake = pose >= 2 ? Math.sin(t * (pose === 4 ? 18 : 10)) * (pose >= 3 ? 2.6 : 1.3) : 0;
+
+    c.save();
+    c.translate(cx + shake, baseY);
+    c.scale(0.88, 0.88);
+
+    if (pose === 4) {
+      // STAGE 5: COMPLETELY BURIED! Waving hand + top hat only!
+      const wave = Math.sin(t * 9) * 0.35;
+      c.save();
+      c.translate(34, -88);
+      c.rotate(wave);
+      c.fillStyle = '#9e2a2b';
+      c.strokeStyle = '#24160e';
+      c.lineWidth = 2.5;
+      c.fillRect(-7, -14, 14, 28);
+      c.strokeRect(-7, -14, 14, 28);
+      c.fillStyle = '#fff9ee';
+      c.beginPath();
+      c.arc(0, -20, 10, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      for (let f = -1; f <= 1; f++) {
+        c.beginPath();
+        c.ellipse(f * 5, -30, 3, 6, f * 0.15, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+      }
+      c.restore();
+
+      c.save();
+      c.translate(-8, -96 + Math.sin(t * 5) * 2);
+      c.rotate(-0.22);
+      c.fillStyle = '#221c19';
+      c.strokeStyle = '#120d0a';
+      c.lineWidth = 2.4;
+      c.fillRect(-18, -32, 36, 30);
+      c.strokeRect(-18, -32, 36, 30);
+      c.fillStyle = '#9e2a2b';
+      c.fillRect(-18, -10, 36, 6);
+      c.fillStyle = '#221c19';
+      c.beginPath();
+      c.ellipse(0, -2, 28, 6.5, 0, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.restore();
+
+      c.restore();
+      return;
+    }
+
+    // Body (Victorian Scarlet Hunting Coat)
+    c.fillStyle = '#9e2a2b';
+    c.strokeStyle = '#24160e';
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.moveTo(-34, 0);
+    c.lineTo(-27, -74);
+    c.quadraticCurveTo(0, -86, 27, -74);
+    c.lineTo(34, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    // Gold waistcoat & white cravat
+    c.fillStyle = '#e5be67';
+    c.beginPath();
+    c.moveTo(-10, -74);
+    c.lineTo(10, -74);
+    c.lineTo(14, -20);
+    c.lineTo(-14, -20);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    c.fillStyle = '#fff8eb';
+    c.beginPath();
+    c.moveTo(-7, -78);
+    c.lineTo(7, -78);
+    c.lineTo(5, -60);
+    c.lineTo(0, -56);
+    c.lineTo(-5, -60);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    if (pose === 0) {
+      c.strokeStyle = '#4a2f1a';
+      c.lineWidth = 4;
+      c.beginPath();
+      c.moveTo(30, -45);
+      c.lineTo(42, 0);
+      c.stroke();
+      c.fillStyle = '#e5b24c';
+      c.beginPath();
+      c.arc(30, -46, 5.5, 0, Math.PI * 2);
+      c.fill();
+    } else if (pose === 3) {
+      c.save();
+      c.translate(38, -68 + Math.sin(t * 20) * 2);
+      c.rotate(0.25);
+      c.fillStyle = '#e8fff0';
+      c.strokeStyle = '#24160e';
+      c.lineWidth = 2;
+      c.fillRect(-6, -16, 12, 22);
+      c.strokeRect(-6, -16, 12, 22);
+      c.fillStyle = '#53cc43';
+      c.fillRect(-4, -8, 8, 12);
+      c.restore();
+    }
+
+    // Head
+    c.fillStyle = '#f5cfb0';
+    c.strokeStyle = '#24160e';
+    c.lineWidth = 2.4;
+    c.beginPath();
+    c.arc(0, -98, 22, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+
+    // Sideburns
+    c.fillStyle = '#593d2b';
+    c.beginPath();
+    c.ellipse(-19, -95, 4, 8, 0.2, 0, Math.PI * 2);
+    c.ellipse(19, -95, 4, 8, -0.2, 0, Math.PI * 2);
+    c.fill();
+
+    // Eyes
+    c.fillStyle = '#1e140e';
+    if (pose === 0) {
+      c.lineWidth = 2.2;
+      c.beginPath(); c.arc(-8, -100, 3.5, 0.1, Math.PI - 0.1, true); c.stroke();
+      c.beginPath(); c.arc(8, -100, 3.5, 0.1, Math.PI - 0.1, true); c.stroke();
+    } else if (pose === 1) {
+      c.beginPath(); c.arc(-8, -100, 2.6, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(8, -100, 2.6, 0, Math.PI * 2); c.fill();
+    } else {
+      c.fillStyle = '#fff';
+      c.beginPath(); c.arc(-8, -100, 5.2, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.arc(8, -100, 5.2, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#1e140e';
+      c.beginPath(); c.arc(-8, -100, 1.8, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(8, -100, 1.8, 0, Math.PI * 2); c.fill();
+    }
+
+    // Monocle
+    c.strokeStyle = '#d9a438';
+    c.lineWidth = 2.2;
+    if (pose <= 1) {
+      const tilt = pose === 1 ? 3 : 0;
+      c.beginPath(); c.arc(8, -100 + tilt, 7, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.moveTo(15, -99 + tilt); c.quadraticCurveTo(22, -85, 16, -74); c.stroke();
+    } else {
+      const sw = Math.sin(t * 7) * 6;
+      c.beginPath(); c.moveTo(16, -78); c.lineTo(24 + sw, -92); c.stroke();
+      c.beginPath(); c.arc(27 + sw, -95, 6.5, 0, Math.PI * 2); c.stroke();
+    }
+
+    if (pose >= 1) {
+      c.fillStyle = '#7bd3ff';
+      c.beginPath();
+      c.moveTo(-16, -112);
+      c.quadraticCurveTo(-21, -102, -16, -100);
+      c.quadraticCurveTo(-11, -102, -16, -112);
+      c.fill();
+    }
+
+    // Mustache
+    c.fillStyle = '#593d2b';
+    c.strokeStyle = '#24160e';
+    c.lineWidth = 1.8;
+    c.beginPath();
+    c.moveTo(0, -90);
+    c.quadraticCurveTo(-11, -94, -18, -87);
+    c.quadraticCurveTo(-11, -83, 0, -86);
+    c.quadraticCurveTo(11, -83, 18, -87);
+    c.quadraticCurveTo(11, -94, 0, -90);
+    c.fill();
+    c.stroke();
+
+    if (pose >= 2) {
+      c.fillStyle = '#6b1c1c';
+      c.beginPath();
+      c.ellipse(0, -82, 6, 4.5, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    // Silk Top Hat
+    c.save();
+    c.translate(0, -116);
+    c.rotate(pose === 2 ? -0.14 : (pose === 3 ? 0.12 : 0));
+    c.fillStyle = '#221c19';
+    c.strokeStyle = '#120d0a';
+    c.lineWidth = 2.4;
+    c.fillRect(-18, -34, 36, 32);
+    c.strokeRect(-18, -34, 36, 32);
+    c.fillStyle = '#9e2a2b';
+    c.fillRect(-18, -9, 36, 6);
+    c.fillStyle = '#221c19';
+    c.beginPath();
+    c.ellipse(0, -2, 29, 6, 0, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+
+    // Stage 4: Smug Purple Mutant Rabbit on top of his hat!
+    if (pose === 3) {
+      c.save();
+      c.translate(0, -45 + Math.sin(t * 6) * 2);
+      c.filter = 'hue-rotate(285deg) saturate(2.8) brightness(1.05)';
+      c.drawImage(rabbitAtlas, 2 * 64, 0, 64, 64, -18, -18, 36, 36);
+      c.restore();
+    }
+    c.restore();
+
+    if (pose === 2) {
+      c.drawImage(rabbitAtlas, 1 * 64, 0, 64, 64, -42, -96 + Math.sin(t * 8) * 2, 30, 30);
+    }
+
+    c.restore();
+  }
+
+  function renderDiorama(dt) {
+    if (!document.getElementById('lobbyScreen').classList.contains('active')) return;
+    dioramaTime += dt;
+    const rect = dioramaCanvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cw = Math.max(1, Math.floor(rect.width * dpr));
+    const ch = Math.max(1, Math.floor(rect.height * dpr));
+    if (dioramaCanvas.width !== cw || dioramaCanvas.height !== ch) {
+      dioramaCanvas.width = cw;
+      dioramaCanvas.height = ch;
+    }
+
+    const w = rect.width;
+    const h = rect.height;
+    const st = STAGES[save.selectedStage];
+    dCtx.save();
+    dCtx.scale(dpr, dpr);
+
+    const sky = dCtx.createLinearGradient(0, 0, 0, h);
+    if (save.selectedHard) {
+      sky.addColorStop(0, '#5a214c');
+      sky.addColorStop(0.58, '#b54a5b');
+      sky.addColorStop(0.59, st.groundBg);
+      sky.addColorStop(1, st.groundPatch);
+    } else {
+      sky.addColorStop(0, '#88bed4');
+      sky.addColorStop(0.55, '#f0d6a3');
+      sky.addColorStop(0.56, st.groundBg);
+      sky.addColorStop(1, st.groundPatch);
+    }
+    dCtx.fillStyle = sky;
+    dCtx.fillRect(0, 0, w, h);
+
+    // Distant Uluru hills
+    dCtx.fillStyle = save.selectedHard ? 'rgba(65,18,48,0.45)' : 'rgba(155,89,45,0.45)';
+    dCtx.beginPath();
+    dCtx.moveTo(0, h * 0.56);
+    dCtx.lineTo(w * 0.14, h * 0.44);
+    dCtx.lineTo(w * 0.34, h * 0.44);
+    dCtx.lineTo(w * 0.46, h * 0.56);
+    dCtx.lineTo(w * 0.68, h * 0.48);
+    dCtx.lineTo(w * 0.88, h * 0.47);
+    dCtx.lineTo(w, h * 0.56);
+    dCtx.closePath();
+    dCtx.fill();
+
+    dCtx.strokeStyle = 'rgba(66,42,24,0.45)';
+    dCtx.lineWidth = 2;
+    dCtx.beginPath();
+    dCtx.moveTo(0, h * 0.61); dCtx.lineTo(w, h * 0.61);
+    dCtx.moveTo(0, h * 0.66); dCtx.lineTo(w, h * 0.66);
+    dCtx.stroke();
+
+    const maxPileH = h * 0.68 * st.dioramaPile;
+
+    for (let i = 0; i < dioramaBunnies.length; i++) {
+      const b = dioramaBunnies[i];
+      if (b.layer !== 0) continue;
+      const bx = b.x * w;
+      const hop = Math.abs(Math.sin(dioramaTime * b.speed + b.phase)) * 6;
+      const by = h - 18 - b.pileRank * maxPileH * 0.9 - hop;
+      dCtx.drawImage(rabbitAtlas, b.stage * 64, 0, 64, 64, bx - b.size * 0.5, by - b.size * 0.5, b.size, b.size);
+    }
+
+    drawAristocratPortrait(dCtx, w, h, st, dioramaTime);
+
+    for (let i = 0; i < dioramaBunnies.length; i++) {
+      const b = dioramaBunnies[i];
+      if (b.layer !== 1) continue;
+      const bx = b.x * w;
+      const centerWeight = 1.0 - Math.abs(b.x - 0.5) * 0.85;
+      const hop = Math.abs(Math.sin(dioramaTime * b.speed + b.phase)) * 7;
+      const by = h - 10 - b.pileRank * maxPileH * Math.max(0.35, centerWeight) - hop;
+      dCtx.save();
+      if (b.isMutant || (save.selectedHard && i % 4 === 0)) {
+        dCtx.filter = 'hue-rotate(285deg) saturate(2.5)';
+      }
+      dCtx.translate(bx, by);
+      dCtx.scale(b.dir, 1);
+      dCtx.drawImage(rabbitAtlas, b.stage * 64, 0, 64, 64, -b.size * 0.5, -b.size * 0.5, b.size, b.size);
+      dCtx.restore();
+    }
+
+    dCtx.restore();
+  }
+
+  // =========================================================================
+  // 7. CORE GAMEPLAY SIMULATION (3-LAYER CANVAS + SoA + SPATIAL HASH GRID)
+  // =========================================================================
+  const bgCanvas = document.getElementById('bgCanvas');
+  const bgCtx = bgCanvas.getContext('2d');
+  const glCanvas = document.getElementById('glCanvas');
+  const fxCanvas = document.getElementById('fxCanvas');
+  const fxCtx = fxCanvas.getContext('2d');
+  const renderer = new RabbitRenderer(glCanvas);
+
+  const GRID_COLS = 28;
+  const GRID_ROWS = 42;
+  const GRID_SIZE = GRID_COLS * GRID_ROWS;
+  const cellHead = new Int32Array(GRID_SIZE);
+  const rabbitNext = new Int32Array(MAX_RABBITS);
+
+  const sim = {
+    count: 0,
+    rx: new Float32Array(MAX_RABBITS),
+    ry: new Float32Array(MAX_RABBITS),
+    rvx: new Float32Array(MAX_RABBITS),
+    rvy: new Float32Array(MAX_RABBITS),
+    rhp: new Float32Array(MAX_RABBITS),
+    rmaxHp: new Float32Array(MAX_RABBITS),
+    rStage: new Uint8Array(MAX_RABBITS),
+    rFlags: new Uint8Array(MAX_RABBITS),
+    rTimer: new Float32Array(MAX_RABBITS),
+    rFlash: new Float32Array(MAX_RABBITS),
+    rSeed: new Uint8Array(MAX_RABBITS),
+    rKnockDmg: new Float32Array(MAX_RABBITS),
+    rKnockT: new Float32Array(MAX_RABBITS),
+
+    spawn(x, y, stage, adapted, vx = 0, vy = 0) {
+      if (this.count >= MAX_RABBITS) return -1;
+      const i = this.count++;
+      this.rx[i] = x;
+      this.ry[i] = y;
+      this.rvx[i] = vx;
+      this.rvy[i] = vy;
+      const baseHp = stage === 0 ? 1 : (stage === 1 ? 2.2 : 4.5);
+      const hp = baseHp * run.stage.hpMult * (run.isHard ? 1.85 : 1.0) * (adapted ? 1.7 : 1.0);
+      this.rhp[i] = hp;
+      this.rmaxHp[i] = hp;
+      this.rStage[i] = stage;
+      this.rFlags[i] = adapted ? FLAG_ADAPTED : 0;
+      this.rTimer[i] = Math.random() * 6.28;
+      this.rFlash[i] = 0;
+      this.rSeed[i] = (Math.random() * 255) | 0;
+      this.rKnockDmg[i] = 0;
+      this.rKnockT[i] = 0;
+      return i;
+    },
+
+    removeAt(i) {
+      const last = --this.count;
+      if (i !== last) {
+        this.rx[i] = this.rx[last];
+        this.ry[i] = this.ry[last];
+        this.rvx[i] = this.rvx[last];
+        this.rvy[i] = this.rvy[last];
+        this.rhp[i] = this.rhp[last];
+        this.rmaxHp[i] = this.rmaxHp[last];
+        this.rStage[i] = this.rStage[last];
+        this.rFlags[i] = this.rFlags[last];
+        this.rTimer[i] = this.rTimer[last];
+        this.rFlash[i] = this.rFlash[last];
+        this.rSeed[i] = this.rSeed[last];
+        this.rKnockDmg[i] = this.rKnockDmg[last];
+        this.rKnockT[i] = this.rKnockT[last];
+      }
+    }
+  };
+
+  let run = null;
+
+  function createRunState(stageIdx, isHard) {
+    const st = STAGES[stageIdx];
+    const mainCardId = 'card_' + save.equippedWeapon;
+    const initialDrafts = {};
+    initialDrafts[mainCardId] = 1; // Starts at Lv.1 in Deck Log!
+    if (upgLv('lure_unlock') > 0) initialDrafts['card_pheromone'] = 1;
+    return {
+      stage: st,
+      isHard,
+      active: true,
+      paused: false,
+      ended: false,
+      elapsed: 0,
+      speedMult: save.speedMult || 1,
+      breedTimer: st.breedTime * (isHard ? 0.88 : 1.0),
+      breedInterval: st.breedTime * (isHard ? 0.88 : 1.0),
+
+      px: st.worldW * 0.5,
+      py: st.worldH * 0.5,
+      pAngle: 0,
+      pMoveDist: 0,
+      autoTargetX: st.worldW * 0.5,
+      autoTargetY: st.worldH * 0.5,
+      autoRetargetCd: 0,
+      autoVx: 0,
+      autoVy: 0,
+      weapon: save.equippedWeapon,
+      attackCd: 0.1,
+      attackCount: 0,
+      mgShotCounter: 0,
+      fanningCd: 4.0,
+
+      timeStopDur: 0,
+      timeStopCd: 2.5,
+      lastBgTimeStop: false,
+
+      plagueTriggered: false,
+      plagueSprayTimer: 0,
+      plagueThreshold: Math.min(0.85, 0.55 + upgLv('lobby_delay') * 0.06),
+      plagueLostKills: 0,
+
+      cashEarned: 0,
+      directKills: 0,
+      mutantKills: 0,
+      mutantAlive: 0,
+      recentKills: [],
+      lv: 1,
+      xp: 0,
+      xpNeed: 10,
+      rerollsLeft: upgLv('reroll'),
+      drafts: initialDrafts,
+
+      // Independent Hunting Pets!
+      pets: { butlers: [], drones: [], emus: [] },
+      lasers: [],
+      projectiles: [],
+      slashes: [],
+      rings: [],
+      pops: [],
+      floatTexts: [],
+      decor: [],
+      frameTick: 0,
+      screenShake: 0,
+
+      viewRect: { x: 0, y: 0, w: 300, h: 500 },
+      dpr: 1
+    };
+  }
+
+  function draftLv(id) { return (run && run.drafts[id]) || 0; }
+
+  // =========================================================================
+  // 8. NARRATIVE BLACK-COMEDY LEVEL-UP CARDS & PETS CATALOG
+  // =========================================================================
+  const RUN_CARDS = {
+    card_fists: {
+      name: '✊ 펀치',
+      category: 'weapon',
+      weapon: 'fists',
+      levels: [
+        { rarity: 'common', mech: '단일 정권 타격', lore: '왼손은 거들 뿐, 힘은 허리에서 나오죠.' },
+        { rarity: 'common', mech: '동시 타격 2마리 · 피해 +20%', lore: '왼손이 정규직으로 전환됐습니다. 이제 한번에 토끼 두 마리를 공격할 수 있습니다.' },
+        { rarity: 'rare', mech: '전방 관통 권풍 해금', lore: '주먹질에 바람이 실리기 시작합니다. 정식 명칭은 "권풍"이나 기상청은 돌풍 주의보로 분류했습니다.' },
+        { rarity: 'common', mech: '공속 +25% · 소형 충격파', lore: '양손이 야근 수당을 요구하기 시작해 펀치가 거칠어집니다.' },
+        { rarity: 'legendary', mech: '동시 타격 4마리 · 사악한 발 펀치!', lore: '발까지 사용해서 한번에 토끼 네 마리를 공격할 수 있습니다. 이건 더이상 보통 펀치가 아닙니다. 그건 사악한 발 펀치였어요.' },
+        { rarity: 'rare', mech: '4타마다 지진 발구르기 충격파', lore: '사악한 발 펀치는 복싱 규칙 위반으로 신고됐으나, 당사자가 "이건 킥이 아니라 발을 사용하는 펀치"라고 완강히 우겨 당국에 의해 반려되었습니다.' },
+        { rarity: 'rare', mech: '동시 타격 6마리 · 발 펀치 범위↑', lore: '왜 아직도 펀치라고 부르냐는 민원은 접수되었지만, 식민지 농업성 분류위원회 심의 결과 예산 및 행정 절차상 "보조 타격 수단(하체)"으로 일괄 편입되어 명칭 변경안은 반려되었습니다.' },
+        { rarity: 'rare', mech: '공속 +35% · 권풍 2연발', lore: '주먹과 발의 잔상이 겹쳐 보입니다. 현장 감찰관은 "노안이 온 것 같다"며 조기 퇴근했습니다.' },
+        { rarity: 'legendary', mech: '동시 타격 8마리 · 음속 충격파', lore: '사지의 타격이 음속을 돌파해 사방으로 사악한 발 펀치 충격파가 터집니다.' },
+        { rarity: 'legendary', mech: '시간정지 각성 · 정지 중 피해 2배', lore: '공속이 물리 법칙의 관할 구역을 벗어나 시간을 정지시킵니다.', tip: '-어떻게 한거죠?' }
+      ]
+    },
+    card_cricket: {
+      name: '🏏 크리켓 방망이',
+      category: 'weapon',
+      weapon: 'cricket',
+      levels: [
+        { rarity: 'common', mech: '전방 부채꼴 광역 스윙', lore: '신사의 스포츠입니다.' },
+        { rarity: 'common', mech: '스윙 사거리 +25% · 피해 +20%', lore: '방망이 규격 외 제작 민원이 접수됐으나 "호주산 나무가 원래 크다"는 답변으로 종결됐습니다.' },
+        { rarity: 'rare', mech: '홈런 볼링 연쇄 충돌 해금', lore: '맞은 토끼가 날아가 뒤의 토끼들을 볼링핀처럼 쓰러뜨립니다. 식스(6점)!' },
+        { rarity: 'common', mech: '치명타 +20% · 타격각 확대', lore: '어깨에 힘이 들어가 스위트 스팟이 방망이 전체로 번졌습니다.' },
+        { rarity: 'rare', mech: '자이언트 배트 (사거리 대폭↑)', lore: '방망이 길이가 신사 키를 넘었습니다. 대영제국 스포츠 위원회는 시찰을 무기한 연기했습니다.' },
+        { rarity: 'rare', mech: '홈런 볼링 폭발 반경 2배', lore: '날아간 토끼들이 공중 교통체증을 일으키며 연쇄 충돌합니다.' },
+        { rarity: 'legendary', mech: '360° 회전 대선풍 해금!', lore: '360도 회전 타격은 크리켓 규정 위반이라는 항의가 접수되었으나, "토끼는 심판이 아니다"라는 유권해석으로 기각되었습니다.' },
+        { rarity: 'legendary', mech: '초고속 풀스윙 · 피해 +45%', lore: '회전 속도가 헬리콥터에 근접했습니다. 보고서에는 "수동 선풍기 시연"으로 기재되었습니다.' }
+      ]
+    },
+    card_pistol: {
+      name: '🔫 권총',
+      category: 'weapon',
+      weapon: 'pistol',
+      levels: [
+        { rarity: 'common', mech: '성체·변이 우선 정밀 사격', lore: '귀족의 호신용입니다.' },
+        { rarity: 'rare', mech: '은탄환 도탄 +2회', lore: '납탄을 은탄환으로 교체했습니다. 적중 시 가장 가까운 성체로 튕겨나갑니다.' },
+        { rarity: 'rare', mech: '성체·변이 확정 치명타(데드아이)', lore: '모노클에 조준선을 그렸습니다. 성체와 적응 개체를 정확히 꿰뚫습니다.' },
+        { rarity: 'common', mech: '탄환 관통 +2 · 피해 +25%', lore: '일렬로 선 토끼들을 한 발로 정리합니다. 탄약 예산 절감 공로상을 셀프 수상했습니다.' },
+        { rarity: 'legendary', mech: '쌍권총 (아킴보) 2연사!', lore: '"귀족의 호신용" 명목으로 총기 2정 면허를 셀프 결재했습니다.' },
+        { rarity: 'rare', mech: '주기적 6발 속사 패닝 해금', lore: '방아쇠를 손바닥으로 연타합니다. 서부극은 미국 건데 말이죠.' },
+        { rarity: 'legendary', mech: '도탄 +5회 · 탄속 폭증', lore: '총알이 여섯 번씩 튕기며 목장을 청소합니다. 탄도학 교수가 사표를 냈습니다.' },
+        { rarity: 'legendary', mech: '초고속 아킴보 · 피해 +50%', lore: '귀족의 손놀림이 잔상을 남깁니다. "호신용"의 정의가 법전에서 삭제되었습니다.' }
+      ]
+    },
+    card_mg: {
+      name: '💥 기관총',
+      category: 'weapon',
+      weapon: 'mg',
+      levels: [
+        { rarity: 'common', mech: '고속 연사 탄막', lore: '에뮤 전쟁 때보다 화력은 확실합니다.' },
+        { rarity: 'rare', mech: '포신 +2열 증설', lore: '멀티 배럴을 달았습니다. 회계 감사 보고서에는 "대형 당근 절단기"로 기재되었습니다.' },
+        { rarity: 'common', mech: '철갑 관통탄 (관통 +3)', lore: '수천 마리 토끼 바다를 꿰뚫는 철갑탄이 보급되었습니다.' },
+        { rarity: 'legendary', mech: '5발마다 소이 폭발탄!', lore: '화염 폭발탄을 섞었습니다. 산불 경보 담당관은 귀마개를 꼈습니다.' },
+        { rarity: 'rare', mech: '5열 부채꼴 폭풍 탄막', lore: '호주 재무부가 탄약 영수증을 보고 기절했습니다.' },
+        { rarity: 'rare', mech: '연사력 +40% · 피해 +25%', lore: '총열이 붉게 달아오릅니다. 위에서 홍차를 끓여 마실 수 있습니다.' },
+        { rarity: 'legendary', mech: '3발마다 광역 소이 폭발!', lore: '토끼 사냥이라기보단 지형 개조 사업에 가깝습니다.' },
+        { rarity: 'legendary', mech: '7열 최종 탄막 폭풍', lore: '에뮤 용병대조차 존경의 눈빛을 보내는 압도적 화력입니다.' }
+      ]
+    },
+    card_pheromone: {
+      name: '💗 발정기 페로몬',
+      category: 'lure',
+      levels: [
+        { rarity: 'rare', mech: '토끼 발정기 루어 가동 (범위 유인)', lore: '토끼 발정기 루어를 꺼냈습니다. 귀족의 체면은 일단 가방에 넣어뒀습니다.' },
+        { rarity: 'common', mech: '유인 범위 +35% · 유인 강도 +35%', lore: '페로몬 분사 밸브를 최대로 열었습니다. 바람을 타고 목장 전체에 퍼집니다.' },
+        { rarity: 'rare', mech: 'Flee 완전 제압 · 강제 흡인', lore: '페로몬 농도가 "생태계 교란 우려" 단계에 진입했습니다. 도망치던 토끼들이 유턴합니다.' },
+        { rarity: 'legendary', mech: '유인 중 처치 시 페로몬 연쇄 폭발!', lore: '황홀경에 빠진 토끼가 쓰러지며 주변 토끼들에게 분홍빛 충격파를 전파합니다.' },
+        { rarity: 'rare', mech: '초광역 유인 · 유인 토끼 피해 +40%', lore: '식민지 풍기문란 단속반이 출동했으나, 토끼가 너무 많아 단속반도 포기하고 철수했습니다.' },
+        { rarity: 'legendary', mech: '오스틴 특이점 (대형 블랙홀 흡인)', lore: '사실상 걸어다니는 토끼 블랙홀입니다. 학계에서는 이를 "오스틴 특이점"이라 명명했습니다.' }
+      ]
+    },
+    pet_butler: {
+      name: '🎩 시종',
+      category: 'pet',
+      levels: [
+        { rarity: 'rare', mech: '독립 사냥 시종 1명 투입 (은쟁반 스윙)', lore: '저택 집사를 현장에 투입했습니다. 은쟁반으로 토끼를 정중히 후려칩니다.' },
+        { rarity: 'common', mech: '시종 공속·이속 +30% · 피해 +30%', lore: '은쟁반에 왁스를 바르고 구두를 닦았습니다. 쟁반질이 매서워집니다.' },
+        { rarity: 'rare', mech: '시종 2명 체제!', lore: '시종이 2명으로 늘었습니다. 근로기준법? 아직 19세기라 해당 사항 없습니다.' },
+        { rarity: 'common', mech: '은쟁반 스윙 범위 +40% · 피해 +35%', lore: '"주인님, 홍차 식기 전에 목장 서쪽을 정리하겠습니다."' },
+        { rarity: 'legendary', mech: '시종 미니 발정기 루어 장착!', lore: '시종들이 주인님 대신 발정기 루어를 들고 뛰어다닙니다. 이직 사유에 "직업적 자괴감"이 추가되었습니다.' },
+        { rarity: 'rare', mech: '시종 3명 체제!', lore: '호주 귀족 사유지 노조 설립 청원은 우편 분실 처리되었습니다.' },
+        { rarity: 'legendary', mech: '집사장 각성: 은쟁반 부메랑 투척!', lore: '과로로 각성한 집사장이 은쟁반을 관통 부메랑처럼 던집니다. 퇴직금은 토끼 털로 지급됩니다.' }
+      ]
+    },
+    pet_drone: {
+      name: '🛸 구제 드론',
+      category: 'pet',
+      levels: [
+        { rarity: 'rare', mech: '공중 드론 1기 투입 (변이·성체 레이저 저격)', lore: '시대착오적 비행 물체입니다. 출처에 대한 질의는 "대영제국 기밀"로 비공개 처리되었습니다.' },
+        { rarity: 'common', mech: '연사 +35% · 적응 개체 추가 피해 +60%', lore: '자동 조준 펌웨어를 갱신했습니다. 보라색 변이 개체를 우선 추적합니다.' },
+        { rarity: 'rare', mech: '드론 2기 증편!', lore: '항공청 미등록 기체이나 19세기 호주 상공엔 단속할 사람이 없습니다.' },
+        { rarity: 'rare', mech: '관통 레이저 빔 해금!', lore: '고출력 빔이 직선상의 토끼들을 관통합니다. 농무부 보고서상 명칭: "자동화 허수아비".' },
+        { rarity: 'rare', mech: '드론 3기 편대!', lore: '번식 직전 성체들을 상공에서 정밀 타격합니다.' },
+        { rarity: 'legendary', mech: '과충전 EMP 충격파 (4발마다 스플래시)', lore: '착탄 지점에 전기 충격파가 터집니다. 기상청은 "국지성 마른 번개"로 기록했습니다.' },
+        { rarity: 'legendary', mech: '드론 4기 편대 소독!', lore: '1859년에 이게 왜 있냐는 민원은 "기상 관측기구"로 최종 종결되었습니다.' }
+      ]
+    },
+    pet_emu: {
+      name: '🪶 에뮤 용병대',
+      category: 'pet',
+      levels: [
+        { rarity: 'rare', mech: '에뮤 1마리 고용 (고속 관통 돌진 짓밟기)', lore: '호주 최강의 생물 병기 에뮤 1마리를 고용했습니다. 무리를 뚫고 돌진하며 토끼를 짓밟습니다.' },
+        { rarity: 'common', mech: '에뮤 돌진 속도 +30% · 짓밟기 피해 +40%', lore: '에뮤에게 소형 철모를 지급했습니다. 사기가 하늘을 찌릅니다.' },
+        { rarity: 'rare', mech: '에뮤 분대 (3마리 편성)!', lore: '참고로 기관총을 쏴도 이 녀석들은 안 죽습니다.' },
+        { rarity: 'rare', mech: '돌진 먼지 충격파 해금!', lore: '에뮤가 밟고 지나간 자리마다 충격파가 터져 새끼 토끼들이 우수수 날아갑니다.' },
+        { rarity: 'legendary', mech: '에뮤 중대 (5마리 대돌격)!', lore: '협상 테이블에서 당근 대신 호주 서부 영유권을 요구하고 있습니다.' },
+        { rarity: 'rare', mech: '변이체 최우선 돌격 (적응 개체 피해 2.5배)', lore: '에뮤들이 보라색 변이 토끼를 영역 경쟁자로 인식해 집요하게 들이받습니다.' },
+        { rarity: 'legendary', mech: '에뮤 군단 (8마리 참전)!', lore: '1932년 에뮤 전쟁 승전국이 토끼 전선에 참전했습니다. 사실상 호주의 진짜 주인입니다.' }
+      ]
+    },
+    syn_prebreed: {
+      name: '⏰ 번식 전야 광분',
+      category: 'synergy',
+      levels: [
+        { rarity: 'rare', mech: '번식 1.2초 전부터 귀족·펫 전원 속도 1.6x', lore: '"낳기 전에 막아!" 번식 타이머가 임박하면 현장이 광기에 휩싸입니다.' },
+        { rarity: 'rare', mech: '번식 1.4초 전부터 속도 2.1x', lore: '성체 토끼가 부풀어 오르는 소리에 귀족과 에뮤들의 눈빛이 변합니다.' },
+        { rarity: 'legendary', mech: '번식 1.6초 전부터 속도 2.7x + 피해 +40%', lore: '식민지 출산율 억제 특별 태스크포스가 가동되었습니다.' }
+      ]
+    },
+    syn_frenzy: {
+      name: '🔥 도살 광분',
+      category: 'synergy',
+      levels: [
+        { rarity: 'rare', mech: '최근 2초 처치 수에 비례해 공속·이속 폭증', lore: '토끼를 많이 잡을수록 손이 빨라집니다. 수천 마리 토끼 바다에서 진가 발휘.' },
+        { rarity: 'rare', mech: '광분 가속 효율 2배 (펫 포함)', lore: '현장 흥분도가 안전 기준치를 초과했습니다.' },
+        { rarity: 'legendary', mech: '광분 가속 3배 · 최대 공속 상한 돌파', lore: '누구도 이 귀족의 광기를 말릴 수 없습니다.' }
+      ]
+    },
+    syn_mutant_proto: {
+      name: '🚨 변이 비상 프로토콜',
+      category: 'synergy',
+      levels: [
+        { rarity: 'legendary', mech: '0.1% 적응 개체 출현 시 즉시 1.5초 시간정지 + 변이 피해 +60%', lore: '보라색 토끼가 목격되는 즉시 목장 전체의 시간이 얼어붙고 화력이 집중됩니다.' },
+        { rarity: 'legendary', mech: '변이 출현 정지 2.5초 + 변이 피해 +120%', lore: '비상 방역 매뉴얼 제1조: "보라색이면 일단 시간을 멈추고 패라."' }
+      ]
+    },
+    syn_budget: {
+      name: '📜 비상 예산 편성',
+      category: 'synergy',
+      levels: [
+        { rarity: 'common', mech: '이번 판 포상금 +45%', lore: '감사원 제출 서류에는 "호주 토양 비옥화 사업비"로 기재했습니다.' },
+        { rarity: 'common', mech: '이번 판 포상금 +90%', lore: '예산 심사위원이 토끼 털 코트를 선물 받고 서류에 도장을 찍었습니다.' },
+        { rarity: 'rare', mech: '이번 판 포상금 +150%', lore: '사실상 호주 식민지 국고의 절반이 이 목장으로 흘러 들어옵니다.' }
+      ]
+    }
+  };
+
+  function getCardStep(cardId, lv) {
+    const def = RUN_CARDS[cardId];
+    if (!def) return null;
+    const idx = Math.max(0, Math.min(def.levels.length - 1, lv - 1));
+    return def.levels[idx];
+  }
+
+  function getPlayerStats() {
+    const wCardLv = draftLv('card_' + run.weapon) || 1;
+    const preBreedLv = draftLv('syn_prebreed');
+    const preBreedActive = preBreedLv > 0 && run.breedTimer <= (1.0 + preBreedLv * 0.2);
+    const preBreedSpd = preBreedActive ? (1.0 + 0.6 + (preBreedLv - 1) * 0.55) : 1.0;
+    const preBreedDmg = (preBreedActive && preBreedLv >= 3) ? 1.4 : 1.0;
+
+    const frenzyLv = draftLv('syn_frenzy');
+    const frenzyCap = frenzyLv >= 3 ? 2.2 : 1.3;
+    const frenzyBoost = frenzyLv > 0 ? Math.min(frenzyCap, run.recentKills.length * 0.03 * frenzyLv) : 0;
+
+    const baseDmg = 1.65 * (1 + upgLv('dmg') * 0.22) * (1 + (wCardLv - 1) * 0.16) * preBreedDmg;
+
+    let baseAspd = 1.35 * (1 + upgLv('aspd') * 0.12) * (1 + frenzyBoost) * preBreedSpd;
+    if (run.weapon === 'fists') {
+      baseAspd *= 1.15;
+      if (wCardLv >= 4) baseAspd *= 1.25;
+      if (wCardLv >= 8) baseAspd *= 1.35;
+    } else if (run.weapon === 'cricket') {
+      baseAspd *= 0.80 * (wCardLv >= 8 ? 1.35 : 1.0);
+    } else if (run.weapon === 'pistol') {
+      baseAspd *= 1.08 * (wCardLv >= 8 ? 1.35 : 1.0);
+    } else if (run.weapon === 'mg') {
+      baseAspd *= (3.8 * (1 + upgLv('mg_rof') * 0.18) * (wCardLv >= 6 ? 1.4 : 1.0));
+    }
+
+    const moveSpeed = (205 + upgLv('move') * 22) * (1 + frenzyBoost * 0.4) * (run.stage.worldW / 680) * 0.86 + 38;
+
+    const pheroLv = draftLv('card_pheromone');
+    const lureOn = upgLv('lure_unlock') > 0 || pheroLv > 0;
+    const pheroMult = pheroLv > 0 ? (1 + (pheroLv - 1) * 0.34) : 1.0;
+    const lureRadius = lureOn
+      ? (115 + upgLv('lure_radius') * 32) * pheroMult * (run.stage.worldW / 680) * 0.92
+      : 0;
+    const lureStrength = lureOn
+      ? (84 + upgLv('lure_strength') * 28) * pheroMult * (pheroLv >= 3 ? 1.35 : 1.0)
+      : 0;
+
+    const fistsLv = draftLv('card_fists');
+    const timeStopUnlocked = run.weapon === 'fists' && (
+      fistsLv >= 10 || (upgLv('fists_timestop') > 0 && baseAspd >= 2.15)
+    );
+    const timeStopDuration = 2.0 + upgLv('fists_timestop') * 0.45 + (fistsLv >= 10 ? 1.1 : 0);
+    const timeStopCooldown = Math.max(5.0, 11.0 - (fistsLv >= 10 ? 2.8 : 0));
+
+    const budgetLv = draftLv('syn_budget');
+    const budgetMult = budgetLv === 0 ? 1 : (budgetLv === 1 ? 1.45 : (budgetLv === 2 ? 1.9 : 2.5));
+
+    const mutProtoLv = draftLv('syn_mutant_proto');
+
+    return {
+      dmg: baseDmg,
+      aspd: baseAspd,
+      moveSpeed,
+      preBreedSpd,
+      frenzyBoost,
+      lureOn,
+      lureRadius,
+      lureStrength,
+      lureDmgMult: 1 + upgLv('lure_potent') * 0.15 + (pheroLv >= 5 ? 0.40 : 0),
+      pheroExplode: pheroLv >= 4,
+      bountyMult: (1 + upgLv('bounty') * 0.25) * budgetMult * run.stage.bountyMult * (run.isHard ? 3.0 : 1.0),
+      xpMult: 1 + upgLv('xp') * 0.20,
+      mutantDmgMult: (1 + upgLv('mutant_dmg') * 0.45) * (1 + mutProtoLv * 0.6),
+      mutantBountyMult: 3.0 * (1 + upgLv('mutant_bounty') * 0.50),
+      petDmgMult: 1 + upgLv('pet_power') * 0.28,
+      timeStopUnlocked,
+      timeStopDuration,
+      timeStopCooldown
+    };
+  }
+
+  function getDraftPool() {
+    const pool = [];
+    const mainW = 'card_' + run.weapon;
+
+    Object.entries(RUN_CARDS).forEach(([id, def]) => {
+      if (def.category === 'weapon' && id !== mainW) return;
+      const curLv = draftLv(id);
+      if (curLv >= def.levels.length) return;
+      const nextLv = curLv + 1;
+      const step = def.levels[nextLv - 1];
+      pool.push({
+        id,
+        name: def.name,
+        category: def.category,
+        nextLv,
+        maxLv: def.levels.length,
+        rarity: step.rarity,
+        mech: step.mech,
+        lore: step.lore,
+        tip: step.tip || ''
+      });
+    });
+    return pool;
+  }
+
+  function syncPets() {
+    if (!run) return;
+    const st = run.stage;
+    const bLv = draftLv('pet_butler');
+    const targetButlers = bLv === 0 ? 0 : (bLv >= 6 ? 3 : (bLv >= 3 ? 2 : 1));
+    while (run.pets.butlers.length < targetButlers) {
+      const ang = Math.random() * Math.PI * 2;
+      run.pets.butlers.push({
+        x: Math.max(30, Math.min(st.worldW - 30, run.px + Math.cos(ang) * 55)),
+        y: Math.max(30, Math.min(st.worldH - 30, run.py + Math.sin(ang) * 55)),
+        vx: 0, vy: 0, cd: 0.2, boomCd: 1.5, tx: st.worldW * 0.5, ty: st.worldH * 0.5, retarget: 0, angle: 0
+      });
+    }
+
+    const dLv = draftLv('pet_drone');
+    const targetDrones = dLv === 0 ? 0 : (dLv >= 7 ? 4 : (dLv >= 5 ? 3 : (dLv >= 3 ? 2 : 1)));
+    while (run.pets.drones.length < targetDrones) {
+      const idx = run.pets.drones.length;
+      run.pets.drones.push({
+        x: run.px + (idx - 1) * 40,
+        y: run.py - 45,
+        angle: idx * 1.5,
+        cd: 0.3 + idx * 0.15,
+        shots: 0,
+        rotor: Math.random() * 6
+      });
+    }
+
+    const eLv = draftLv('pet_emu');
+    const targetEmus = eLv === 0 ? 0 : (eLv >= 7 ? 8 : (eLv >= 5 ? 5 : (eLv >= 3 ? 3 : 1)));
+    while (run.pets.emus.length < targetEmus) {
+      const ang = Math.random() * Math.PI * 2;
+      run.pets.emus.push({
+        x: Math.max(30, Math.min(st.worldW - 30, run.px + Math.cos(ang) * 70)),
+        y: Math.max(30, Math.min(st.worldH - 30, run.py + Math.sin(ang) * 70)),
+        vx: Math.cos(ang) * 260,
+        vy: Math.sin(ang) * 260,
+        retarget: 0.1,
+        stompCd: 0.4,
+        hitCd: 0,
+        legPhase: Math.random() * 6
+      });
+    }
+    updateDeckButtonCount();
+  }
+
+  function updateDeckButtonCount() {
+    if (!run) return;
+    const totalLv = Object.values(run.drafts).reduce((a, b) => a + b, 0);
+    const btn = document.getElementById('btnDeck');
+    if (btn) btn.textContent = `🃏 덱 (${totalLv})`;
+  }
+
+  function openDraftModal() {
+    const pool = getDraftPool();
+    if (pool.length === 0) return;
+    run.paused = true;
+    SFX.levelUp();
+    renderDraftChoices();
+    document.getElementById('draftModal').classList.add('open');
+  }
+
+  function renderDraftChoices() {
+    const pool = getDraftPool();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    // Guarantee at least 1 main weapon or pet card appears early for punchy deckbuilding!
+    pool.sort((a, b) => {
+      const wa = (a.category === 'weapon' || a.category === 'pet') ? 0.35 : 0;
+      const wb = (b.category === 'weapon' || b.category === 'pet') ? 0.35 : 0;
+      return (Math.random() - wb) - (Math.random() - wa);
+    });
+    const picks = pool.slice(0, 3);
+    document.getElementById('draftTitle').textContent = `✨ 현장 강화 선택 (LV.${run.lv})`;
+    const list = document.getElementById('draftList');
+    list.innerHTML = '';
+
+    picks.forEach(card => {
+      const btn = document.createElement('button');
+      btn.className = `draft-card ${card.rarity}`;
+      const tagLabel = card.rarity === 'legendary' ? '전설' : (card.rarity === 'rare' ? '희귀' : '일반');
+      btn.innerHTML = `
+        <div class="draft-head">
+          <span class="draft-name">${card.name} Lv.${card.nextLv}</span>
+          <span class="draft-tag">${tagLabel}</span>
+        </div>
+        <div class="draft-desc" style="font-weight:800;color:#8e2a23;font-size:12px;">▸ ${card.mech}</div>
+        <div class="draft-desc">"${card.lore}"</div>
+        ${card.tip ? `<div class="draft-tip">${card.tip}</div>` : ''}
+      `;
+      btn.addEventListener('click', () => {
+        SFX.buy();
+        run.drafts[card.id] = card.nextLv;
+        syncPets();
+        document.getElementById('draftModal').classList.remove('open');
+        run.paused = false;
+      });
+      list.appendChild(btn);
+    });
+
+    const rr = document.getElementById('btnReroll');
+    rr.textContent = `🎲 리롤 (${run.rerollsLeft})`;
+    rr.disabled = run.rerollsLeft <= 0 || pool.length <= 3;
+  }
+
+  function renderDeckModal() {
+    if (!run) return;
+    const container = document.getElementById('deckList');
+    container.innerHTML = '';
+    const entries = Object.entries(run.drafts).filter(([, lv]) => lv > 0);
+    entries.forEach(([id, lv]) => {
+      const def = RUN_CARDS[id];
+      const step = getCardStep(id, lv);
+      if (!def || !step) return;
+      const div = document.createElement('div');
+      div.className = 'deck-item';
+      div.innerHTML = `
+        <div class="deck-item-head">
+          <span>${def.name}</span>
+          <span class="upg-lv">Lv.${lv}/${def.levels.length}</span>
+        </div>
+        <div class="deck-item-mech">▸ ${step.mech}</div>
+        <div class="deck-item-lore">"${step.lore}"${step.tip ? ` <b>${step.tip}</b>` : ''}</div>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  document.getElementById('btnReroll').addEventListener('click', () => {
+    if (!run || run.rerollsLeft <= 0) return;
+    run.rerollsLeft--;
+    SFX.buy();
+    renderDraftChoices();
+  });
+
+  // =========================================================================
+  // 9. ALERT BANNER & RUN LIFECYCLE
+  // =========================================================================
+  let alertTimeout = null;
+  function showAlert(text, cls = 'plague', duration = 3000) {
+    const banner = document.getElementById('alertBanner');
+    const inner = document.getElementById('alertInner');
+    inner.className = `alert-inner ${cls}`;
+    inner.textContent = text;
+    banner.classList.add('show');
+    if (alertTimeout) clearTimeout(alertTimeout);
+    alertTimeout = setTimeout(() => banner.classList.remove('show'), duration);
+  }
+
+  function drawStaticArenaBackground(timeFrozen) {
+    if (!run) return;
+    const st = run.stage;
+    const vr = run.viewRect;
+    const scale = vr.w / st.worldW;
+    const c = bgCtx;
+
+    c.fillStyle = timeFrozen ? '#21232e' : '#352214';
+    c.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+
+    c.save();
+    c.translate(vr.x, vr.y);
+    c.fillStyle = timeFrozen ? '#505563' : st.groundBg;
+    c.fillRect(0, 0, vr.w, vr.h);
+
+    for (let i = 0; i < run.decor.length; i++) {
+      const d = run.decor[i];
+      c.fillStyle = d.kind === 0 ? st.grassColor : st.groundPatch;
+      c.globalAlpha = timeFrozen ? 0.18 : 0.35;
+      c.beginPath();
+      c.ellipse(d.x * scale, d.y * scale, d.r * scale, d.r * 0.65 * scale, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+
+    // Subtle wooden fence posts along perimeter
+    c.strokeStyle = timeFrozen ? '#80879e' : '#57361d';
+    c.lineWidth = Math.max(3, 4 * run.dpr);
+    c.strokeRect(0, 0, vr.w, vr.h);
+    c.restore();
+  }
+
+  function startRun() {
+    SFX.unlock();
+    const stIdx = save.selectedStage;
+    const isHard = save.selectedHard;
+    run = createRunState(stIdx, isHard);
+    sim.count = 0;
+
+    const st = run.stage;
+    for (let i = 0; i < 28; i++) {
+      run.decor.push({
+        x: 35 + Math.random() * (st.worldW - 70),
+        y: 35 + Math.random() * (st.worldH - 70),
+        r: 8 + Math.random() * 15,
+        kind: Math.random() < 0.65 ? 0 : 1
+      });
+    }
+
+    const spawnSafe = (stage, adapted) => {
+      for (let tries = 0; tries < 10; tries++) {
+        const x = 36 + Math.random() * (st.worldW - 72);
+        const y = 36 + Math.random() * (st.worldH - 72);
+        const dx = x - run.px;
+        const dy = y - run.py;
+        if (dx * dx + dy * dy > 110 * 110 || tries === 9) {
+          sim.spawn(x, y, stage, adapted);
+          return;
+        }
+      }
+    };
+
+    if (isHard) {
+      const total = st.startAdults + st.startJuvs + st.startKits;
+      const mutCount = Math.max(4, Math.floor(total * 0.14));
+      for (let i = 0; i < mutCount; i++) spawnSafe(i < mutCount * 0.45 ? 2 : 1, true);
+      for (let i = 0; i < st.startAdults; i++) spawnSafe(2, false);
+      for (let i = 0; i < st.startJuvs; i++) spawnSafe(1, false);
+      for (let i = 0; i < st.startKits; i++) spawnSafe(0, false);
+    } else {
+      for (let i = 0; i < st.startAdults; i++) spawnSafe(2, false);
+      for (let i = 0; i < st.startJuvs; i++) spawnSafe(1, false);
+      for (let i = 0; i < st.startKits; i++) spawnSafe(0, false);
+      for (let i = 0; i < st.startMutants; i++) spawnSafe(2, true);
+    }
+
+    // Contracted starting pets from Permanent Upgrades!
+    const petStartLv = upgLv('pet_start');
+    if (petStartLv > 0) {
+      const petIds = ['pet_butler', 'pet_drone', 'pet_emu'];
+      for (let i = 0; i < petStartLv; i++) {
+        const pid = petIds[i % petIds.length];
+        run.drafts[pid] = (run.drafts[pid] || 0) + 1;
+      }
+    }
+    syncPets();
+
+    document.getElementById('lobbyScreen').classList.remove('active');
+    document.getElementById('gameScreen').classList.add('active');
+    document.getElementById('resultModal').classList.remove('open');
+    document.getElementById('pauseModal').classList.remove('open');
+    document.getElementById('draftModal').classList.remove('open');
+    document.getElementById('deckModal').classList.remove('open');
+    document.getElementById('hudStagePill').textContent = `${st.shortName} · ${isHard ? '하드 🔥' : '노멀'}`;
+    document.getElementById('hudPlagueMark').style.display = 'none';
+    syncAutoMoveUI();
+    syncSpeedUI();
+
+    resizeGameCanvases();
+    if (isHard) {
+      showAlert('🔥 하드모드: 전염병 적응 개체(번식력 3배)가 생태계를 장악했습니다!', 'mutant', 3200);
+    }
+  }
+
+  function endRun(victory, retreated = false) {
+    if (!run || run.ended) return;
+    run.ended = true;
+    run.paused = true;
+
+    let bonus = 0;
+    if (victory) {
+      SFX.victory();
+      bonus = Math.floor(run.stage.clearBonus * (run.isHard ? 3.0 : 1.0));
+      run.cashEarned += bonus;
+      if (!run.isHard) {
+        save.clearedNormal[run.stage.id] = true;
+        if (run.stage.id + 1 > save.unlockedStage && run.stage.id + 1 < STAGES.length) {
+          save.unlockedStage = run.stage.id + 1;
+        }
+      } else {
+        save.clearedHard[run.stage.id] = true;
+      }
+    }
+
+    save.money += Math.floor(run.cashEarned);
+    persistSave();
+
+    const titleEl = document.getElementById('resTitle');
+    const quoteEl = document.getElementById('resQuote');
+    if (victory) {
+      titleEl.textContent = run.isHard ? '🏆 하드모드 완전 박멸!' : '🎉 지역 박멸 성공!';
+      quoteEl.textContent = run.isHard
+        ? `적응 개체까지 깔끔하게 정리! 클리어 보너스 +$${fmtNum(bonus)}`
+        : `"허허, 별일 아니었군!" (보너스 +$${fmtNum(bonus)} · 다음 구역/하드 해금!)`;
+    } else if (retreated) {
+      titleEl.textContent = '전략적 철수';
+      quoteEl.textContent = '"잠깐 정비하고 다시 오겠네..."';
+    } else {
+      titleEl.textContent = '🐇 호주 생태계 붕괴!';
+      quoteEl.textContent = `개체수 ${fmtNum(run.stage.cap)}마리 돌파! 정비소에서 강해져 돌아오세요.`;
+    }
+
+    document.getElementById('resKills').textContent = fmtNum(run.directKills);
+    document.getElementById('resCash').textContent = `+$${fmtNum(run.cashEarned)}`;
+    document.getElementById('resPlagueLost').textContent = `${run.elapsed.toFixed(1)}초`;
+    document.getElementById('resMutantKills').textContent = `${fmtNum(run.mutantKills)}마리`;
+    document.getElementById('resultModal').classList.add('open');
+  }
+
+  function returnToLobby() {
+    run = null;
+    document.getElementById('resultModal').classList.remove('open');
+    document.getElementById('pauseModal').classList.remove('open');
+    document.getElementById('draftModal').classList.remove('open');
+    document.getElementById('deckModal').classList.remove('open');
+    document.getElementById('gameScreen').classList.remove('active');
+    document.getElementById('lobbyScreen').classList.add('active');
+    updateLobbyUI();
+  }
+
+  // =========================================================================
+  // 10. VIRTUAL FLOATING JOYSTICK + KEYBOARD SUPPORT
+  // =========================================================================
+  const input = {
+    active: false,
+    pointerId: null,
+    originX: 0,
+    originY: 0,
+    curX: 0,
+    curY: 0,
+    dx: 0,
+    dy: 0,
+    keys: {}
+  };
+
+  const arenaWrap = document.getElementById('arenaWrap');
+  arenaWrap.addEventListener('pointerdown', e => {
+    if (!run || run.paused || run.ended) return;
+    if (e.target.closest('button')) return;
+    SFX.unlock();
+    input.active = true;
+    input.pointerId = e.pointerId;
+    const r = arenaWrap.getBoundingClientRect();
+    input.originX = e.clientX - r.left;
+    input.originY = e.clientY - r.top;
+    input.curX = input.originX;
+    input.curY = input.originY;
+    input.dx = 0;
+    input.dy = 0;
+    try { arenaWrap.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+
+  arenaWrap.addEventListener('pointermove', e => {
+    if (!input.active || e.pointerId !== input.pointerId) return;
+    const r = arenaWrap.getBoundingClientRect();
+    input.curX = e.clientX - r.left;
+    input.curY = e.clientY - r.top;
+    const vx = input.curX - input.originX;
+    const vy = input.curY - input.originY;
+    const dist = Math.hypot(vx, vy);
+    const maxR = 46;
+    if (dist > 4) {
+      const mag = Math.min(1, dist / maxR);
+      input.dx = (vx / dist) * mag;
+      input.dy = (vy / dist) * mag;
+    } else {
+      input.dx = 0;
+      input.dy = 0;
+    }
+  });
+
+  function releaseStick(e) {
+    if (e && e.pointerId !== input.pointerId) return;
+    input.active = false;
+    input.pointerId = null;
+    input.dx = 0;
+    input.dy = 0;
+  }
+  arenaWrap.addEventListener('pointerup', releaseStick);
+  arenaWrap.addEventListener('pointercancel', releaseStick);
+  arenaWrap.addEventListener('touchmove', e => { e.preventDefault(); }, { passive: false });
+
+  window.addEventListener('keydown', e => { input.keys[e.code] = true; });
+  window.addEventListener('keyup', e => { input.keys[e.code] = false; });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && run && !run.paused && !run.ended) {
+      run.paused = true;
+      document.getElementById('pauseModal').classList.add('open');
+    }
+  });
+
+  // =========================================================================
+  // 11. SPATIAL HASH & COMBAT HELPERS
+  // =========================================================================
+  function rebuildSpatialGrid() {
+    cellHead.fill(-1);
+    const n = sim.count;
+    const invW = GRID_COLS / run.stage.worldW;
+    const invH = GRID_ROWS / run.stage.worldH;
+    const rx = sim.rx, ry = sim.ry;
+    for (let i = 0; i < n; i++) {
+      let cx = (rx[i] * invW) | 0;
+      let cy = (ry[i] * invH) | 0;
+      if (cx < 0) cx = 0; else if (cx >= GRID_COLS) cx = GRID_COLS - 1;
+      if (cy < 0) cy = 0; else if (cy >= GRID_ROWS) cy = GRID_ROWS - 1;
+      const cell = cy * GRID_COLS + cx;
+      rabbitNext[i] = cellHead[cell];
+      cellHead[cell] = i;
+    }
+  }
+
+  function queryCircle(wx, wy, rad, cb) {
+    const invW = GRID_COLS / run.stage.worldW;
+    const invH = GRID_ROWS / run.stage.worldH;
+    let x0 = ((wx - rad) * invW) | 0;
+    let x1 = ((wx + rad) * invW) | 0;
+    let y0 = ((wy - rad) * invH) | 0;
+    let y1 = ((wy + rad) * invH) | 0;
+    if (x0 < 0) x0 = 0; if (x1 >= GRID_COLS) x1 = GRID_COLS - 1;
+    if (y0 < 0) y0 = 0; if (y1 >= GRID_ROWS) y1 = GRID_ROWS - 1;
+    const r2 = rad * rad;
+    const rx = sim.rx, ry = sim.ry;
+    for (let cy = y0; cy <= y1; cy++) {
+      const row = cy * GRID_COLS;
+      for (let cx = x0; cx <= x1; cx++) {
+        let idx = cellHead[row + cx];
+        while (idx !== -1) {
+          const next = rabbitNext[idx];
+          const dx = rx[idx] - wx;
+          const dy = ry[idx] - wy;
+          if (dx * dx + dy * dy <= r2) {
+            if (cb(idx, dx, dy) === false) return;
+          }
+          idx = next;
+        }
+      }
+    }
+  }
+
+  function addFloatText(x, y, text, color) {
+    if (run.floatTexts.length > 48) return;
+    run.floatTexts.push({ x, y, text, color, life: 0.65, maxLife: 0.65 });
+  }
+
+  function damageRabbit(idx, rawDmg, stats, knockVx = 0, knockVy = 0, isCrit = false, fromExplode = false) {
+    if (idx < 0 || idx >= sim.count) return false;
+    const fl = sim.rFlags[idx];
+    let dmg = rawDmg;
+    if (fl & FLAG_LURED) dmg *= stats.lureDmgMult;
+    if (fl & FLAG_ADAPTED) dmg *= stats.mutantDmgMult;
+    if (run.timeStopDur > 0 && draftLv('card_fists') >= 10) dmg *= 2.0;
+
+    sim.rhp[idx] -= dmg;
+    sim.rFlash[idx] = 1.0;
+
+    if (knockVx !== 0 || knockVy !== 0) {
+      const cLv = draftLv('card_cricket');
+      sim.rvx[idx] = knockVx;
+      sim.rvy[idx] = knockVy;
+      sim.rFlags[idx] |= FLAG_KNOCKED;
+      sim.rKnockDmg[idx] = dmg * (0.55 + (cLv >= 6 ? 0.65 : (cLv >= 3 ? 0.3 : 0)));
+      sim.rKnockT[idx] = 0.36;
+    }
+
+    if (sim.rhp[idx] <= 0) {
+      const st = sim.rStage[idx];
+      const adapted = (fl & FLAG_ADAPTED) !== 0;
+      const baseCash = st === 0 ? 1 : (st === 1 ? 3 : 10);
+      const reward = baseCash * stats.bountyMult * (adapted ? stats.mutantBountyMult : 1.0);
+      run.cashEarned += reward;
+      run.directKills++;
+      if (adapted) run.mutantKills++;
+      run.recentKills.push(run.elapsed);
+
+      const xpGain = (st === 0 ? 1 : (st === 1 ? 2 : 5)) * stats.xpMult * (adapted ? 3 : 1);
+      run.xp += xpGain;
+
+      if (adapted || isCrit || run.directKills % 7 === 0) {
+        addFloatText(sim.rx[idx], sim.ry[idx] - 10, adapted ? `⚡+$${fmtNum(reward)}` : `+$${fmtNum(reward)}`, adapted ? '#ff7ce8' : '#ffe27a');
+      }
+      if (run.pops.length < 70) {
+        run.pops.push({ x: sim.rx[idx], y: sim.ry[idx], r: 10, color: adapted ? '#ff4dd2' : '#fff2d6', life: 0.24 });
+      }
+      // Pheromone Lv.4+ Synergy: Lured rabbit explodes in pink shockwave!
+      if (!fromExplode && stats.pheroExplode && (fl & FLAG_LURED)) {
+        const er = 68 * (run.stage.worldW / 680);
+        if (run.rings.length < 36) {
+          run.rings.push({ x: sim.rx[idx], y: sim.ry[idx], r: er, color: '#ff7ec3', life: 0.22, maxLife: 0.22 });
+        }
+        queryCircle(sim.rx[idx], sim.ry[idx], er, j => {
+          if (j !== idx && sim.rhp[j] > 0) damageRabbit(j, stats.dmg * 0.75, stats, 0, 0, false, true);
+        });
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function sweepDeadRabbits() {
+    for (let i = sim.count - 1; i >= 0; i--) {
+      if (sim.rhp[i] <= 0) sim.removeAt(i);
+    }
+  }
+
+  function findPriorityTarget(maxDist, preferAdultMutant) {
+    let best = -1;
+    let bestScore = -1e9;
+    queryCircle(run.px, run.py, maxDist, (i, dx, dy) => {
+      if (sim.rhp[i] <= 0) return;
+      const d = Math.hypot(dx, dy);
+      let score = -d;
+      if (preferAdultMutant) {
+        if (sim.rFlags[i] & FLAG_ADAPTED) score += 2600;
+        else if (sim.rStage[i] === 2) score += 900;
+        else if (sim.rStage[i] === 1) score += 250;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = i;
+      }
+    });
+    return best;
+  }
+
+  // =========================================================================
+  // 12. WEAPON FIRING LOGIC (UNIFIED WITH ESCALATING NARRATIVE CARDS!)
+  // =========================================================================
+  function fireWeapon(stats) {
+    const w = run.weapon;
+    const scale = run.stage.worldW / 680;
+
+    if (w === 'fists') {
+      const fLv = draftLv('card_fists') || 1;
+      const range = (76 * (1 + upgLv('fists_range') * 0.18 + (fLv >= 7 ? 0.35 : 0))) * scale;
+      // Target count: Lv1=1, Lv2+=2, Lv5+(사악한 발 펀치)=4, Lv7+=6, Lv9+=8, plus permanent 사지 활용!
+      let cardTargets = fLv >= 9 ? 8 : (fLv >= 7 ? 6 : (fLv >= 5 ? 4 : (fLv >= 2 ? 2 : 1)));
+      const permTargets = upgLv('fists_limbs') === 0 ? 1 : (4 + (upgLv('fists_limbs') - 1) * 2);
+      const maxTargets = Math.max(cardTargets, permTargets) + (upgLv('fists_limbs') > 0 && fLv >= 5 ? 2 : 0);
+
+      const hits = [];
+      queryCircle(run.px, run.py, range, (i, dx, dy) => {
+        if (sim.rhp[i] <= 0) return;
+        hits.push({ i, d: dx * dx + dy * dy, a: Math.atan2(dy, dx) });
+      });
+      if (hits.length === 0) return false;
+      hits.sort((a, b) => a.d - b.d);
+      const take = Math.min(hits.length, maxTargets);
+      run.pAngle = hits[0].a;
+      run.attackCount++;
+      SFX.hit('fists');
+
+      for (let k = 0; k < take; k++) {
+        const h = hits[k];
+        const isFootPunch = k >= 2 || fLv >= 5;
+        damageRabbit(h.i, stats.dmg * (fLv >= 7 ? 1.45 : 1.15), stats);
+        run.slashes.push({
+          kind: k >= 2 ? 'kick' : 'punch',
+          x: sim.rx[h.i],
+          y: sim.ry[h.i],
+          angle: h.a,
+          r: (isFootPunch ? 22 : 18) * scale,
+          life: 0.16,
+          maxLife: 0.16
+        });
+      }
+      if (fLv >= 5 && run.attackCount % 9 === 0) {
+        addFloatText(run.px, run.py - 26, '사악한 발 펀치!', '#ff9642');
+      }
+
+      // Fist Wind (Lv.3+ or permanent) & Double Wind (Lv.8+)
+      const windLv = upgLv('fists_wind') + (fLv >= 3 ? (fLv >= 8 ? 3 : 1) : 0);
+      if (windLv > 0) {
+        const windCount = fLv >= 8 ? 2 : 1;
+        for (let wc = 0; wc < windCount; wc++) {
+          const wa = run.pAngle + (wc === 1 ? 0.24 : (windCount === 2 ? -0.12 : 0));
+          run.projectiles.push({
+            kind: 'wind',
+            x: run.px + Math.cos(wa) * 16,
+            y: run.py + Math.sin(wa) * 16,
+            vx: Math.cos(wa) * 540 * scale,
+            vy: Math.sin(wa) * 540 * scale,
+            r: (24 + windLv * 6) * scale,
+            dmg: stats.dmg * (0.65 + windLv * 0.24),
+            pierce: 12 + windLv * 6,
+            life: 0.44,
+            hitSet: new Set()
+          });
+        }
+        if (upgLv('fists_wind') > 0 || fLv >= 4) {
+          const shockR = range * (fLv >= 9 ? 1.85 : (1.25 + upgLv('fists_wind') * 0.12));
+          run.rings.push({ x: run.px, y: run.py, r: shockR, color: fLv >= 9 ? '#ff793f' : '#ffe3a3', life: 0.22, maxLife: 0.22 });
+          queryCircle(run.px, run.py, shockR, i => {
+            if (sim.rhp[i] > 0) damageRabbit(i, stats.dmg * (0.35 + windLv * 0.15), stats);
+          });
+        }
+      }
+
+      // Lv.6+ Seismic Foot Stomp (복싱 규칙 위반 반려!)
+      if (fLv >= 6 && run.attackCount % 4 === 0) {
+        const sr = (135 + (fLv - 6) * 24) * scale;
+        run.rings.push({ x: run.px, y: run.py, r: sr, color: '#ff8a4c', life: 0.3, maxLife: 0.3 });
+        run.screenShake = Math.max(run.screenShake, 4);
+        queryCircle(run.px, run.py, sr, i => {
+          if (sim.rhp[i] > 0) damageRabbit(i, stats.dmg * (1.35 + (fLv - 5) * 0.3), stats);
+        });
+      }
+      return true;
+    }
+
+    if (w === 'cricket') {
+      const cLv = draftLv('card_cricket') || 1;
+      const range = (108 * (1 + upgLv('cricket_arc') * 0.16 + (cLv >= 2 ? 0.25 : 0) + (cLv >= 5 ? 0.40 : 0))) * scale;
+      const target = findPriorityTarget(range * 1.15, false);
+      if (target === -1) return false;
+      const aimAngle = Math.atan2(sim.ry[target] - run.py, sim.rx[target] - run.px);
+      run.pAngle = aimAngle;
+
+      const full360 = cLv >= 7;
+      const halfArc = full360 ? Math.PI : Math.min(Math.PI * 0.94, (1.05 + upgLv('cricket_arc') * 0.12 + (cLv >= 4 ? 0.35 : 0)));
+      const critChance = 0.08 + upgLv('cricket_crit') * 0.10 + (cLv >= 4 ? 0.20 : 0);
+      const hrLv = upgLv('cricket_homerun') + (cLv >= 6 ? 3 : (cLv >= 3 ? 1 : 0));
+
+      SFX.hit('cricket');
+      run.slashes.push({
+        kind: 'bat',
+        x: run.px,
+        y: run.py,
+        angle: aimAngle,
+        halfArc,
+        r: range,
+        life: 0.22,
+        maxLife: 0.22
+      });
+
+      queryCircle(run.px, run.py, range, (i, dx, dy) => {
+        if (sim.rhp[i] <= 0) return;
+        if (!full360) {
+          let da = Math.atan2(dy, dx) - aimAngle;
+          while (da > Math.PI) da -= Math.PI * 2;
+          while (da < -Math.PI) da += Math.PI * 2;
+          if (Math.abs(da) > halfArc) return;
+        }
+        const isCrit = Math.random() < critChance;
+        const dmg = stats.dmg * (cLv >= 8 ? 2.1 : 1.45) * (isCrit ? 2.0 : 1.0);
+        let kx = 0, ky = 0;
+        if (hrLv > 0) {
+          const d = Math.hypot(dx, dy) || 1;
+          const spd = (320 + hrLv * 55) * scale;
+          kx = (dx / d) * spd;
+          ky = (dy / d) * spd;
+        }
+        damageRabbit(i, dmg, stats, kx, ky, isCrit);
+      });
+      return true;
+    }
+
+    if (w === 'pistol') {
+      const pLv = draftLv('card_pistol') || 1;
+      const range = 450 * scale;
+      const target = findPriorityTarget(range, true);
+      if (target === -1) return false;
+      const ang = Math.atan2(sim.ry[target] - run.py, sim.rx[target] - run.px);
+      run.pAngle = ang;
+      SFX.hit('pistol');
+
+      const shots = (upgLv('pistol_akimbo') > 0 || pLv >= 5) ? 2 : 1;
+      for (let s = 0; s < shots; s++) {
+        let a = ang + (s === 1 ? (Math.random() - 0.5) * 0.16 : 0);
+        spawnPistolBullet(a, stats, scale);
+      }
+      return true;
+    }
+
+    if (w === 'mg') {
+      const mLv = draftLv('card_mg') || 1;
+      const range = 430 * scale;
+      const target = findPriorityTarget(range, true);
+      if (target === -1) return false;
+      const baseAng = Math.atan2(sim.ry[target] - run.py, sim.rx[target] - run.px);
+      run.pAngle = baseAng;
+      SFX.hit('mg');
+
+      const cardBarrels = mLv >= 8 ? 7 : (mLv >= 5 ? 5 : (mLv >= 2 ? 3 : 1));
+      const barrels = Math.min(9, cardBarrels + upgLv('mg_barrels'));
+      const spreadStep = 0.10;
+      const pierce = 1 + upgLv('mg_pierce') + (mLv >= 3 ? 3 : 0);
+      const expEvery = mLv >= 7 ? 3 : (mLv >= 4 ? 5 : 0);
+
+      for (let b = 0; b < barrels; b++) {
+        run.mgShotCounter++;
+        const offset = (b - (barrels - 1) * 0.5) * spreadStep + (Math.random() - 0.5) * 0.05;
+        const a = baseAng + offset;
+        const explosive = expEvery > 0 && (run.mgShotCounter % expEvery === 0);
+        run.projectiles.push({
+          kind: explosive ? 'explosive' : 'mg',
+          x: run.px + Math.cos(a) * 16,
+          y: run.py + Math.sin(a) * 16,
+          vx: Math.cos(a) * 780 * scale,
+          vy: Math.sin(a) * 780 * scale,
+          r: (explosive ? 9 : 5.5) * scale,
+          dmg: stats.dmg * (explosive ? 1.25 : 0.64),
+          pierce,
+          expRadius: explosive ? (74 + (mLv >= 7 ? 32 : 0)) * scale : 0,
+          life: 0.62,
+          hitSet: new Set()
+        });
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function spawnPistolBullet(ang, stats, scale) {
+    const pLv = draftLv('card_pistol') || 1;
+    const pierce = 1 + upgLv('pistol_pierce') + (pLv >= 4 ? 2 : 0);
+    const ricochet = pLv >= 7 ? 6 : (pLv >= 5 ? 3 : (pLv >= 2 ? 2 : 0));
+    run.projectiles.push({
+      kind: 'pistol',
+      x: run.px + Math.cos(ang) * 16,
+      y: run.py + Math.sin(ang) * 16,
+      vx: Math.cos(ang) * (pLv >= 7 ? 1050 : 860) * scale,
+      vy: Math.sin(ang) * (pLv >= 7 ? 1050 : 860) * scale,
+      r: 7 * scale,
+      dmg: stats.dmg * (pLv >= 8 ? 3.4 : 2.55),
+      adultBonus: 1 + upgLv('pistol_adult') * 0.35,
+      deadeye: pLv >= 3 ? 1 : 0,
+      pierce,
+      ricochet,
+      life: 0.75,
+      hitSet: new Set()
+    });
+  }
+
+  // =========================================================================
+  // 13. BREEDING TICK & GOVERNMENT PLAGUE PHASE TRANSITION
+  // =========================================================================
+  function performBreedingTick() {
+    const st = run.stage;
+    const prevCount = sim.count;
+    let births = 0;
+    const intimLv = draftLv('intimidate');
+    const intimR2 = intimLv > 0 ? Math.pow((135 + intimLv * 28) * (st.worldW / 680), 2) : 0;
+
+    for (let i = 0; i < prevCount; i++) {
+      const stage = sim.rStage[i];
+      if (stage === 0) {
+        sim.rStage[i] = 1;
+        const mult = 2.2 / 1.0;
+        sim.rmaxHp[i] *= mult;
+        sim.rhp[i] = Math.min(sim.rmaxHp[i], sim.rhp[i] * mult);
+      } else if (stage === 1) {
+        sim.rStage[i] = 2;
+        const mult = 4.5 / 2.2;
+        sim.rmaxHp[i] *= mult;
+        sim.rhp[i] = Math.min(sim.rmaxHp[i], sim.rhp[i] * mult);
+      } else {
+        if (intimR2 > 0) {
+          const dx = sim.rx[i] - run.px;
+          const dy = sim.ry[i] - run.py;
+          if (dx * dx + dy * dy < intimR2 && Math.random() < 0.45) continue;
+        }
+        const adapted = (sim.rFlags[i] & FLAG_ADAPTED) !== 0;
+        const baseBabies = Math.random() < 0.5 ? 2 : 3;
+        const babies = adapted ? baseBabies * 3 : baseBabies;
+
+        const ax = sim.rx[i];
+        const ay = sim.ry[i];
+        for (let b = 0; b < babies; b++) {
+          if (sim.count >= st.cap) break;
+          const ang = Math.random() * Math.PI * 2;
+          const burst = 55 + Math.random() * 55;
+          const nx = Math.max(18, Math.min(st.worldW - 18, ax + Math.cos(ang) * 10));
+          const ny = Math.max(18, Math.min(st.worldH - 18, ay + Math.sin(ang) * 10));
+          sim.spawn(nx, ny, 0, adapted, Math.cos(ang) * burst, Math.sin(ang) * burst);
+          births++;
+        }
+        if (sim.count >= st.cap) break;
+      }
+    }
+
+    if (births > 0) SFX.pop();
+    if (sim.count >= st.cap) {
+      endRun(false);
+    }
+  }
+
+  function triggerGovPlague() {
+    run.plagueTriggered = true;
+    run.plagueSprayTimer = 7.5;
+    SFX.plague();
+    showAlert('☣️ 정부 긴급 방역: 점액종 살포! (방역 사망 = 보상 0$ · 0.1% 변이 주의!)', 'plague', 4200);
+
+    for (let i = 0; i < sim.count; i++) {
+      if ((sim.rFlags[i] & FLAG_ADAPTED) === 0 && Math.random() < 0.28) {
+        sim.rFlags[i] |= FLAG_INFECTED;
+      }
+    }
+  }
+
+  // =========================================================================
+  // 14. MAIN GAMEPLAY UPDATE LOOP
+  // =========================================================================
+  function updateGame(dt) {
+    if (!run || run.paused || run.ended) return;
+
+    run.elapsed += dt;
+    run.frameTick++;
+    const st = run.stage;
+    const stats = getPlayerStats();
+
+    while (run.recentKills.length && run.elapsed - run.recentKills[0] > 2.0) {
+      run.recentKills.shift();
+    }
+
+    let mx = input.dx;
+    let my = input.dy;
+    const hasManual = Math.abs(mx) >= 0.01 || Math.abs(my) >= 0.01;
+    if (!hasManual) {
+      if (input.keys['KeyW'] || input.keys['ArrowUp']) my -= 1;
+      if (input.keys['KeyS'] || input.keys['ArrowDown']) my += 1;
+      if (input.keys['KeyA'] || input.keys['ArrowLeft']) mx -= 1;
+      if (input.keys['KeyD'] || input.keys['ArrowRight']) mx += 1;
+      const m = Math.hypot(mx, my);
+      if (m > 1) { mx /= m; my /= m; }
+    }
+
+    if (mx === 0 && my === 0 && save.autoMove && sim.count > 0) {
+      // Smooth smart idle auto-chase AI (O(1) sampled scan even at 20,000 rabbits!)
+      run.autoRetargetCd -= dt;
+      const distCur = Math.hypot(run.autoTargetX - run.px, run.autoTargetY - run.py);
+      if (run.autoRetargetCd <= 0 || distCur < 20) {
+        run.autoRetargetCd = 0.18;
+        const n = sim.count;
+        const stride = Math.max(1, (n / 220) | 0);
+        const startIdx = (run.frameTick % stride);
+        let best = -1;
+        let bestScore = -1e9;
+        for (let i = startIdx; i < n; i += stride) {
+          if (sim.rhp[i] <= 0) continue;
+          const dx = sim.rx[i] - run.px;
+          const dy = sim.ry[i] - run.py;
+          const d = Math.hypot(dx, dy);
+          let sc = -d;
+          if (sim.rFlags[i] & FLAG_ADAPTED) sc += 2200; // Immediately hunt 0.1% mutants!
+          else if (sim.rStage[i] === 2) sc += 180;      // Prefer stopping adult breeders
+          else if (sim.rStage[i] === 1) sc += 55;
+          if (sc > bestScore) {
+            bestScore = sc;
+            best = i;
+          }
+        }
+        if (best !== -1) {
+          run.autoTargetX = sim.rx[best];
+          run.autoTargetY = sim.ry[best];
+        }
+      }
+
+      const dx = run.autoTargetX - run.px;
+      const dy = run.autoTargetY - run.py;
+      const d = Math.hypot(dx, dy);
+      const isRanged = run.weapon === 'pistol' || run.weapon === 'mg';
+      const stopDist = (isRanged && !stats.lureOn) ? 95 * (st.worldW / 680) : 30 * (st.worldW / 680);
+      let desX = 0, desY = 0;
+      if (d > stopDist) {
+        const ramp = Math.min(1, (d - stopDist) / 26 + 0.35);
+        desX = (dx / d) * ramp;
+        desY = (dy / d) * ramp;
+      }
+      const blend = Math.min(1, dt * 11);
+      run.autoVx += (desX - run.autoVx) * blend;
+      run.autoVy += (desY - run.autoVy) * blend;
+      mx = run.autoVx;
+      my = run.autoVy;
+    } else {
+      run.autoVx = mx;
+      run.autoVy = my;
+    }
+
+    if (mx !== 0 || my !== 0) {
+      run.px = Math.max(22, Math.min(st.worldW - 22, run.px + mx * stats.moveSpeed * dt));
+      run.py = Math.max(22, Math.min(st.worldH - 22, run.py + my * stats.moveSpeed * dt));
+      run.pMoveDist += Math.hypot(mx, my) * stats.moveSpeed * dt;
+    }
+
+    const tsPill = document.getElementById('hudTimeStopPill');
+    if (stats.timeStopUnlocked) {
+      tsPill.style.display = 'block';
+      if (run.timeStopDur > 0) {
+        run.timeStopDur -= dt;
+        tsPill.textContent = `⏱ 시간정지 ${Math.max(0, run.timeStopDur).toFixed(1)}s`;
+      } else {
+        run.timeStopCd -= dt;
+        if (run.timeStopCd <= 0 && sim.count > 0) {
+          run.timeStopDur = stats.timeStopDuration;
+          run.timeStopCd = stats.timeStopCooldown;
+          SFX.timeStop();
+          run.screenShake = 8;
+          showAlert('⏱ 시간정지 발동!! "-어떻게 한거죠?"', 'timestop', 2200);
+        } else {
+          tsPill.textContent = `⏱ 시간정지 ${Math.max(0, run.timeStopCd).toFixed(1)}s`;
+        }
+      }
+    } else {
+      tsPill.style.display = 'none';
+    }
+
+    const timeFrozen = run.timeStopDur > 0;
+    if (timeFrozen !== run.lastBgTimeStop) {
+      run.lastBgTimeStop = timeFrozen;
+      drawStaticArenaBackground(timeFrozen);
+    }
+
+    if (!timeFrozen) {
+      run.breedTimer -= dt;
+      if (run.breedTimer <= 0) {
+        run.breedTimer = run.breedInterval;
+        performBreedingTick();
+        if (run.ended) return;
+      }
+    }
+
+    // (점액종 자동 방역은 우선 비활성화 — 추후 별도 유머/컨텐츠로 개편 예정)
+
+    rebuildSpatialGrid();
+
+    run.attackCd -= dt;
+    if (run.attackCd <= 0) {
+      if (fireWeapon(stats)) {
+        run.attackCd = 1 / Math.max(0.2, stats.aspd);
+      } else {
+        run.attackCd = 0.06;
+      }
+    }
+
+    if (run.weapon === 'pistol' && draftLv('card_pistol') >= 6) {
+      run.fanningCd -= dt;
+      if (run.fanningCd <= 0) {
+        const t = findPriorityTarget(460 * (st.worldW / 680), true);
+        if (t !== -1) {
+          const baseA = Math.atan2(sim.ry[t] - run.py, sim.rx[t] - run.px);
+          const cnt = 6;
+          for (let k = 0; k < cnt; k++) {
+            spawnPistolBullet(baseA + (k - (cnt - 1) * 0.5) * 0.085, stats, st.worldW / 680);
+          }
+          SFX.hit('pistol');
+          run.fanningCd = 3.2;
+        }
+      }
+    }
+
+    // Update Independent Hunting Pets (시종, 구제 드론, 에뮤 용병대!)
+    updatePets(dt, stats);
+
+    for (let p = run.projectiles.length - 1; p >= 0; p--) {
+      const pr = run.projectiles[p];
+      pr.life -= dt;
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
+      if (pr.life <= 0 || pr.x < -40 || pr.x > st.worldW + 40 || pr.y < -40 || pr.y > st.worldH + 40) {
+        run.projectiles.splice(p, 1);
+        continue;
+      }
+
+      let deadProj = false;
+      queryCircle(pr.x, pr.y, pr.r + 14, idx => {
+        if (deadProj || sim.rhp[idx] <= 0 || pr.hitSet.has(idx)) return false;
+        pr.hitSet.add(idx);
+
+        let dmg = pr.dmg;
+        let isCrit = false;
+        if (pr.kind === 'pistol') {
+          const isHigh = sim.rStage[idx] === 2 || (sim.rFlags[idx] & FLAG_ADAPTED);
+          if (isHigh) {
+            dmg *= pr.adultBonus;
+            if (pr.deadeye > 0) {
+              dmg *= (1.7 + pr.deadeye * 0.5);
+              isCrit = true;
+            }
+          }
+        }
+        damageRabbit(idx, dmg, stats, 0, 0, isCrit);
+
+        if (pr.kind === 'explosive' && pr.expRadius > 0) {
+          run.rings.push({ x: pr.x, y: pr.y, r: pr.expRadius, color: '#ff6e30', life: 0.24, maxLife: 0.24 });
+          queryCircle(pr.x, pr.y, pr.expRadius, j => {
+            if (j !== idx && sim.rhp[j] > 0) damageRabbit(j, pr.dmg * 0.85, stats);
+          });
+        }
+
+        if (pr.kind === 'pistol' && pr.ricochet > 0) {
+          let nextIdx = -1, bestScore = -1e9;
+          queryCircle(pr.x, pr.y, 260 * (st.worldW / 680), j => {
+            if (j === idx || sim.rhp[j] <= 0 || pr.hitSet.has(j)) return;
+            const d = Math.hypot(sim.rx[j] - pr.x, sim.ry[j] - pr.y);
+            let sc = -d + ((sim.rFlags[j] & FLAG_ADAPTED) ? 1500 : (sim.rStage[j] === 2 ? 500 : 0));
+            if (sc > bestScore) { bestScore = sc; nextIdx = j; }
+          });
+          if (nextIdx !== -1) {
+            pr.ricochet--;
+            const spd = Math.hypot(pr.vx, pr.vy);
+            const na = Math.atan2(sim.ry[nextIdx] - pr.y, sim.rx[nextIdx] - pr.x);
+            pr.vx = Math.cos(na) * spd;
+            pr.vy = Math.sin(na) * spd;
+            pr.life = Math.max(pr.life, 0.35);
+            return false;
+          }
+        }
+
+        pr.pierce--;
+        if (pr.pierce <= 0) {
+          deadProj = true;
+          return false;
+        }
+      });
+
+      if (deadProj) run.projectiles.splice(p, 1);
+    }
+
+    const n = sim.count;
+    const rx = sim.rx, ry = sim.ry, rvx = sim.rvx, rvy = sim.rvy;
+    const rhp = sim.rhp, rFlags = sim.rFlags, rTimer = sim.rTimer, rFlash = sim.rFlash, rSeed = sim.rSeed;
+    const px = run.px, py = run.py;
+    const fleeRad = 135 * (st.worldW / 680);
+    const fleeRad2 = fleeRad * fleeRad;
+    const fleeSpd = st.fleeSpeed * (run.isHard ? 1.25 : 1.0);
+    const lureR2 = stats.lureRadius * stats.lureRadius;
+    const playerSep = 28 * (st.worldW / 680);
+    const playerSep2 = playerSep * playerSep;
+    const bucket = run.frameTick & 3;
+    let mutantCount = 0;
+
+    for (let i = 0; i < n; i++) {
+      if (rFlash[i] > 0) rFlash[i] = Math.max(0, rFlash[i] - dt * 6);
+      const fl = rFlags[i];
+      if (fl & FLAG_ADAPTED) mutantCount++;
+
+      if (fl & FLAG_KNOCKED) {
+        sim.rKnockT[i] -= dt;
+        rx[i] += rvx[i] * dt;
+        ry[i] += rvy[i] * dt;
+        if ((run.frameTick & 1) === 0) {
+          queryCircle(rx[i], ry[i], 26 * (st.worldW / 680), j => {
+            if (j !== i && rhp[j] > 0) damageRabbit(j, sim.rKnockDmg[i], stats);
+          });
+        }
+        if (sim.rKnockT[i] <= 0) rFlags[i] &= ~FLAG_KNOCKED;
+        if (rx[i] < 14) { rx[i] = 14; rvx[i] = Math.abs(rvx[i]) * 0.6; }
+        else if (rx[i] > st.worldW - 14) { rx[i] = st.worldW - 14; rvx[i] = -Math.abs(rvx[i]) * 0.6; }
+        if (ry[i] < 14) { ry[i] = 14; rvy[i] = Math.abs(rvy[i]) * 0.6; }
+        else if (ry[i] > st.worldH - 14) { ry[i] = st.worldH - 14; rvy[i] = -Math.abs(rvy[i]) * 0.6; }
+      } else if (!timeFrozen) {
+        rTimer[i] += dt;
+
+        if ((rSeed[i] & 3) === bucket) {
+          const dx = rx[i] - px;
+          const dy = ry[i] - py;
+          const d2 = dx * dx + dy * dy;
+
+          let tx = rvx[i] * 0.72 + (Math.random() - 0.5) * 44;
+          let ty = rvy[i] * 0.72 + (Math.random() - 0.5) * 44;
+
+          if (d2 < fleeRad2 && d2 > 1) {
+            const invD = 1 / Math.sqrt(d2);
+            tx += dx * invD * fleeSpd;
+            ty += dy * invD * fleeSpd;
+          }
+
+          if (lureR2 > 0 && d2 < lureR2 && d2 > playerSep2) {
+            const invD = 1 / Math.sqrt(d2);
+            tx -= dx * invD * stats.lureStrength;
+            ty -= dy * invD * stats.lureStrength;
+            rFlags[i] |= FLAG_LURED;
+          } else if (lureR2 > 0 && d2 < lureR2) {
+            rFlags[i] |= FLAG_LURED;
+          } else {
+            rFlags[i] &= ~FLAG_LURED;
+          }
+
+          const maxSpd = 68 + stats.lureStrength * 0.65 + (sim.rStage[i] === 0 ? 15 : 0);
+          const curSpd = Math.hypot(tx, ty);
+          if (curSpd > maxSpd) {
+            tx = (tx / curSpd) * maxSpd;
+            ty = (ty / curSpd) * maxSpd;
+          }
+          rvx[i] = tx;
+          rvy[i] = ty;
+        }
+
+        rx[i] += rvx[i] * dt;
+        ry[i] += rvy[i] * dt;
+        if (rx[i] < 16) { rx[i] = 16; rvx[i] = Math.abs(rvx[i]); }
+        else if (rx[i] > st.worldW - 16) { rx[i] = st.worldW - 16; rvx[i] = -Math.abs(rvx[i]); }
+        if (ry[i] < 16) { ry[i] = 16; rvy[i] = Math.abs(rvy[i]); }
+        else if (ry[i] > st.worldH - 16) { ry[i] = st.worldH - 16; rvy[i] = -Math.abs(rvy[i]); }
+      }
+
+      // Keep rabbits from overlapping the player!
+      const pdx = rx[i] - px;
+      const pdy = ry[i] - py;
+      const pd2 = pdx * pdx + pdy * pdy;
+      if (pd2 < playerSep2) {
+        const pd = Math.sqrt(pd2);
+        let nx, ny;
+        if (pd > 0.001) {
+          nx = pdx / pd;
+          ny = pdy / pd;
+        } else {
+          const a = (rSeed[i] / 255) * Math.PI * 2;
+          nx = Math.cos(a);
+          ny = Math.sin(a);
+        }
+        rx[i] = Math.max(16, Math.min(st.worldW - 16, px + nx * playerSep));
+        ry[i] = Math.max(16, Math.min(st.worldH - 16, py + ny * playerSep));
+        const vn = rvx[i] * nx + rvy[i] * ny;
+        if (vn < 0) {
+          rvx[i] -= vn * nx;
+          rvy[i] -= vn * ny;
+        }
+      }
+
+      if ((fl & FLAG_INFECTED) && !(fl & FLAG_ADAPTED) && rhp[i] > 0) {
+        if ((rSeed[i] & 15) === (run.frameTick & 15) && run.plagueSprayTimer > -2.5) {
+          queryCircle(rx[i], ry[i], 38 * (st.worldW / 680), j => {
+            if ((rFlags[j] & (FLAG_INFECTED | FLAG_ADAPTED)) === 0 && Math.random() < 0.25) {
+              rFlags[j] |= FLAG_INFECTED;
+            }
+          });
+        }
+        rhp[i] -= sim.rmaxHp[i] * 0.42 * dt;
+        if (rhp[i] <= 0) {
+          if (Math.random() < 0.001) {
+            rFlags[i] = (rFlags[i] & ~FLAG_INFECTED) | FLAG_ADAPTED;
+            sim.rmaxHp[i] *= 1.8;
+            rhp[i] = sim.rmaxHp[i];
+            mutantCount++;
+            SFX.mutant();
+            run.rings.push({ x: rx[i], y: ry[i], r: 90 * (st.worldW / 680), color: '#ff38d4', life: 0.65, maxLife: 0.65 });
+            const protoLv = draftLv('syn_mutant_proto');
+            if (protoLv > 0) {
+              run.timeStopDur = Math.max(run.timeStopDur, protoLv >= 2 ? 2.5 : 1.5);
+              SFX.timeStop();
+              showAlert('🚨 변이 비상 프로토콜: 0.1% 적응 개체 출현 → 즉시 시간정지!', 'mutant', 3800);
+            } else {
+              showAlert('⚡ 0.1% 전염병 적응 개체 각성!! (면역 · 번식력 3배 유전!)', 'mutant', 3800);
+            }
+          } else {
+            run.plagueLostKills++;
+            if (run.pops.length < 70 && (run.plagueLostKills & 7) === 0) {
+              run.pops.push({ x: rx[i], y: ry[i], r: 8, color: '#58c947', life: 0.22 });
+            }
+          }
+        }
+      }
+    }
+
+    run.mutantAlive = mutantCount;
+
+    sweepDeadRabbits();
+    if (sim.count <= 0) {
+      endRun(true);
+      return;
+    }
+
+    if (run.xp >= run.xpNeed) {
+      run.xp -= run.xpNeed;
+      run.lv++;
+      run.xpNeed = Math.floor(run.xpNeed * 1.55 + 10);
+      openDraftModal();
+    }
+
+    if (run.screenShake > 0) run.screenShake = Math.max(0, run.screenShake - dt * 28);
+    for (let i = run.slashes.length - 1; i >= 0; i--) {
+      run.slashes[i].life -= dt;
+      if (run.slashes[i].life <= 0) run.slashes.splice(i, 1);
+    }
+    for (let i = run.lasers.length - 1; i >= 0; i--) {
+      run.lasers[i].life -= dt;
+      if (run.lasers[i].life <= 0) run.lasers.splice(i, 1);
+    }
+    for (let i = run.rings.length - 1; i >= 0; i--) {
+      run.rings[i].life -= dt;
+      if (run.rings[i].life <= 0) run.rings.splice(i, 1);
+    }
+    for (let i = run.pops.length - 1; i >= 0; i--) {
+      run.pops[i].life -= dt;
+      if (run.pops[i].life <= 0) run.pops.splice(i, 1);
+    }
+    for (let i = run.floatTexts.length - 1; i >= 0; i--) {
+      const f = run.floatTexts[i];
+      f.life -= dt;
+      f.y -= 28 * dt;
+      if (f.life <= 0) run.floatTexts.splice(i, 1);
+    }
+
+    updateHUD();
+  }
+
+  function findPetTarget(fx, fy, preferMutantAdult, avoidPx) {
+    const n = sim.count;
+    if (n <= 0) return -1;
+    const stride = Math.max(1, (n / 150) | 0);
+    let best = -1, bestScore = -1e9;
+    for (let i = (run.frameTick % stride); i < n; i += stride) {
+      if (sim.rhp[i] <= 0) continue;
+      const d = Math.hypot(sim.rx[i] - fx, sim.ry[i] - fy);
+      let sc = -d;
+      if (preferMutantAdult) {
+        if (sim.rFlags[i] & FLAG_ADAPTED) sc += 2600;
+        else if (sim.rStage[i] === 2) sc += 320;
+      }
+      if (avoidPx) {
+        const dp = Math.hypot(sim.rx[i] - run.px, sim.ry[i] - run.py);
+        sc += Math.min(260, dp * 0.45); // Spread out across the map!
+      }
+      if (sc > bestScore) { bestScore = sc; best = i; }
+    }
+    return best;
+  }
+
+  function updatePets(dt, stats) {
+    if (sim.count <= 0) return;
+    const st = run.stage;
+    const scale = st.worldW / 680;
+    const speedBoost = stats.preBreedSpd * (1 + (draftLv('syn_frenzy') >= 2 ? stats.frenzyBoost * 0.7 : 0));
+    const petDmgBase = stats.dmg * stats.petDmgMult;
+
+    // 1. 🎩 시종 (Victorian Butler): Independent silver tray hunter + Lv.5 mini lure + Lv.7 tray boomerang!
+    const bLv = draftLv('pet_butler');
+    if (bLv > 0) {
+      const bSpd = (210 * (bLv >= 2 ? 1.3 : 1.0)) * scale * speedBoost;
+      const bRange = (74 * (bLv >= 4 ? 1.4 : 1.0)) * scale;
+      const bDmg = petDmgBase * (1.1 + bLv * 0.25);
+      const bInterval = (bLv >= 2 ? 0.52 : 0.68) / speedBoost;
+
+      for (let i = 0; i < run.pets.butlers.length; i++) {
+        const b = run.pets.butlers[i];
+        b.retarget -= dt;
+        if (b.retarget <= 0) {
+          b.retarget = 0.25;
+          const ti = findPetTarget(b.x, b.y, true, true);
+          if (ti !== -1) { b.tx = sim.rx[ti]; b.ty = sim.ry[ti]; }
+        }
+        const dx = b.tx - b.x, dy = b.ty - b.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 16) {
+          b.x = Math.max(22, Math.min(st.worldW - 22, b.x + (dx / d) * bSpd * dt));
+          b.y = Math.max(22, Math.min(st.worldH - 22, b.y + (dy / d) * bSpd * dt));
+          b.angle = Math.atan2(dy, dx);
+        }
+
+        // Lv.5+: Butler carries mini Estrus Lure!
+        if (bLv >= 5 && (run.frameTick & 3) === 0) {
+          const mlr = 125 * scale;
+          queryCircle(b.x, b.y, mlr, j => {
+            const rx = sim.rx[j] - b.x, ry = sim.ry[j] - b.y;
+            const rd = Math.hypot(rx, ry) || 1;
+            sim.rvx[j] -= (rx / rd) * 45;
+            sim.rvy[j] -= (ry / rd) * 45;
+            sim.rFlags[j] |= FLAG_LURED;
+          });
+        }
+
+        b.cd -= dt;
+        if (b.cd <= 0) {
+          let hitAny = false;
+          queryCircle(b.x, b.y, bRange, j => {
+            if (sim.rhp[j] <= 0) return;
+            damageRabbit(j, bDmg, stats);
+            hitAny = true;
+          });
+          if (hitAny) {
+            b.cd = bInterval;
+            run.slashes.push({
+              kind: 'tray', x: b.x, y: b.y, angle: b.angle, halfArc: 1.55, r: bRange, life: 0.18, maxLife: 0.18
+            });
+          } else {
+            b.cd = 0.08;
+          }
+        }
+
+        // Lv.7+: Silver Tray Boomerang!
+        if (bLv >= 7) {
+          b.boomCd -= dt;
+          if (b.boomCd <= 0) {
+            b.boomCd = 1.6 / speedBoost;
+            const ti = findPetTarget(b.x, b.y, true, false);
+            if (ti !== -1) {
+              const ang = Math.atan2(sim.ry[ti] - b.y, sim.rx[ti] - b.x);
+              run.projectiles.push({
+                kind: 'tray_boom',
+                x: b.x, y: b.y,
+                vx: Math.cos(ang) * 560 * scale,
+                vy: Math.sin(ang) * 560 * scale,
+                r: 20 * scale,
+                dmg: bDmg * 1.4,
+                pierce: 25,
+                life: 0.72,
+                hitSet: new Set()
+              });
+            }
+          }
+        }
+      }
+    }
+
+    // 2. 🛸 구제 드론 (Outback Drone): Airborne laser sniper prioritizing 0.1% Mutants & Adults!
+    const dLv = draftLv('pet_drone');
+    if (dLv > 0) {
+      const dDmg = petDmgBase * (1.25 + dLv * 0.30);
+      const dInterval = (dLv >= 2 ? 0.38 : 0.54) / speedBoost;
+      const orbitR = 78 * scale;
+
+      for (let i = 0; i < run.pets.drones.length; i++) {
+        const dr = run.pets.drones[i];
+        dr.rotor += dt * 24;
+        dr.angle += dt * (1.4 + i * 0.18);
+        const goalX = Math.max(26, Math.min(st.worldW - 26, run.px + Math.cos(dr.angle) * orbitR));
+        const goalY = Math.max(26, Math.min(st.worldH - 26, run.py + Math.sin(dr.angle) * orbitR));
+        dr.x += (goalX - dr.x) * Math.min(1, dt * 6);
+        dr.y += (goalY - dr.y) * Math.min(1, dt * 6);
+
+        dr.cd -= dt;
+        if (dr.cd <= 0) {
+          const ti = findPetTarget(dr.x, dr.y, true, false);
+          if (ti !== -1) {
+            dr.cd = dInterval;
+            dr.shots++;
+            const tx = sim.rx[ti], ty = sim.ry[ti];
+            const isMut = (sim.rFlags[ti] & FLAG_ADAPTED) !== 0;
+            const dmg = dDmg * (isMut && dLv >= 2 ? 1.6 : 1.0);
+            damageRabbit(ti, dmg, stats, 0, 0, isMut);
+
+            // Lv.4+: Piercing beam hits rabbits along the laser line!
+            if (dLv >= 4) {
+              const mx = (dr.x + tx) * 0.5, my = (dr.y + ty) * 0.5;
+              const len = Math.hypot(tx - dr.x, ty - dr.y) || 1;
+              const ux = (tx - dr.x) / len, uy = (ty - dr.y) / len;
+              queryCircle(mx, my, len * 0.55, j => {
+                if (j === ti || sim.rhp[j] <= 0) return;
+                const px = sim.rx[j] - dr.x, py = sim.ry[j] - dr.y;
+                const proj = px * ux + py * uy;
+                if (proj > 0 && proj < len + 20) {
+                  const perp = Math.abs(px * uy - py * ux);
+                  if (perp < 22 * scale) damageRabbit(j, dmg * 0.75, stats);
+                }
+              });
+            }
+
+            // Lv.6+: Every 4th shot triggers EMP splash!
+            if (dLv >= 6 && dr.shots % 4 === 0) {
+              const er = 82 * scale;
+              run.rings.push({ x: tx, y: ty, r: er, color: '#4ff4ff', life: 0.25, maxLife: 0.25 });
+              queryCircle(tx, ty, er, j => {
+                if (j !== ti && sim.rhp[j] > 0) damageRabbit(j, dmg * 0.9, stats);
+              });
+            }
+
+            run.lasers.push({
+              x1: dr.x, y1: dr.y, x2: tx, y2: ty,
+              color: isMut ? '#ff5ee8' : (dLv >= 4 ? '#4ff4ff' : '#8cfffa'),
+              life: 0.14, maxLife: 0.14
+            });
+          } else {
+            dr.cd = 0.08;
+          }
+        }
+      }
+    }
+
+    // 3. 🪶 에뮤 용병대 (Emu Mercenary Corps): Unstoppable high-speed stampede charging through rabbit hordes!
+    const eLv = draftLv('pet_emu');
+    if (eLv > 0) {
+      const eSpd = (335 * (eLv >= 2 ? 1.3 : 1.0)) * scale * speedBoost;
+      const eRad = (34 + (eLv >= 4 ? 10 : 0)) * scale;
+      const eDmg = petDmgBase * (1.35 + eLv * 0.34);
+
+      for (let i = 0; i < run.pets.emus.length; i++) {
+        const em = run.pets.emus[i];
+        em.legPhase += dt * 18;
+        em.retarget -= dt;
+        if (em.retarget <= 0) {
+          em.retarget = 0.65;
+          const ti = findPetTarget(em.x, em.y, eLv >= 6, true);
+          if (ti !== -1) {
+            const ang = Math.atan2(sim.ry[ti] - em.y, sim.rx[ti] - em.x);
+            em.vx = Math.cos(ang) * eSpd;
+            em.vy = Math.sin(ang) * eSpd;
+          }
+        }
+
+        em.x += em.vx * dt;
+        em.y += em.vy * dt;
+        if (em.x < 22) { em.x = 22; em.vx = Math.abs(em.vx); }
+        else if (em.x > st.worldW - 22) { em.x = st.worldW - 22; em.vx = -Math.abs(em.vx); }
+        if (em.y < 22) { em.y = 22; em.vy = Math.abs(em.vy); }
+        else if (em.y > st.worldH - 22) { em.y = st.worldH - 22; em.vy = -Math.abs(em.vy); }
+
+        em.hitCd -= dt;
+        if (em.hitCd <= 0) {
+          em.hitCd = 0.08;
+          let trampled = 0;
+          queryCircle(em.x, em.y, eRad, j => {
+            if (sim.rhp[j] <= 0) return;
+            const isMut = (sim.rFlags[j] & FLAG_ADAPTED) !== 0;
+            damageRabbit(j, eDmg * (isMut && eLv >= 6 ? 2.5 : 1.0), stats, em.vx * 0.45, em.vy * 0.45, isMut);
+            trampled++;
+          });
+          if (trampled > 0 && run.pops.length < 70) {
+            run.pops.push({ x: em.x, y: em.y + 8, r: 12, color: '#d8b683', life: 0.2 });
+          }
+        }
+
+        // Lv.4+: Stampede dust shockwave!
+        if (eLv >= 4) {
+          em.stompCd -= dt;
+          if (em.stompCd <= 0) {
+            em.stompCd = 0.55 / speedBoost;
+            const sr = 76 * scale;
+            if (run.rings.length < 40) {
+              run.rings.push({ x: em.x, y: em.y, r: sr, color: '#e6c17a', life: 0.22, maxLife: 0.22 });
+            }
+            queryCircle(em.x, em.y, sr, j => {
+              if (sim.rhp[j] > 0) damageRabbit(j, eDmg * 0.65, stats);
+            });
+          }
+        }
+      }
+    }
+  }
+
+  function calcExpectedBirths() {
+    let normalAdults = 0;
+    let adaptedAdults = 0;
+    const n = sim.count;
+    const rStage = sim.rStage, rFlags = sim.rFlags;
+    for (let i = 0; i < n; i++) {
+      if (rStage[i] === 2) {
+        if (rFlags[i] & FLAG_ADAPTED) adaptedAdults++;
+        else normalAdults++;
+      }
+    }
+    return Math.round(normalAdults * 2.5 + adaptedAdults * 7.5);
+  }
+
+  function updateHUD() {
+    const st = run.stage;
+    const pct = Math.min(100, (sim.count / st.cap) * 100);
+    const expected = calcExpectedBirths();
+    const willOverrun = sim.count + expected >= st.cap;
+    const addPct = Math.min(100 - pct, (expected / st.cap) * 100);
+
+    document.getElementById('hudPopLabel').textContent = `🐇 ${fmtNum(sim.count)} / ${fmtNum(st.cap)}`;
+    const nextEl = document.getElementById('hudPopNext');
+    nextEl.textContent = expected > 0 ? `(+${fmtNum(expected)})` : '(+0)';
+    nextEl.className = `pop-next${willOverrun ? ' danger' : ''}`;
+
+    document.getElementById('hudCash').textContent = `+$${fmtNum(run.cashEarned)}`;
+    document.getElementById('hudPopBar').style.width = `${pct.toFixed(1)}%`;
+
+    const prevBar = document.getElementById('hudPopPreview');
+    prevBar.style.left = `${pct.toFixed(1)}%`;
+    prevBar.style.width = `${Math.max(0, addPct).toFixed(1)}%`;
+    prevBar.className = `bar-preview${willOverrun ? ' danger' : ''}`;
+
+    const breedPct = Math.max(0, Math.min(100, (1 - run.breedTimer / run.breedInterval) * 100));
+    document.getElementById('hudBreedSec').textContent = run.timeStopDur > 0 ? '정지!' : `${Math.max(0, run.breedTimer).toFixed(1)}s`;
+    document.getElementById('hudBreedBar').style.width = `${breedPct.toFixed(1)}%`;
+
+    document.getElementById('hudLvLabel').textContent = `LV.${run.lv}`;
+    document.getElementById('hudKills').textContent = `${fmtNum(run.directKills)} 처치`;
+    document.getElementById('hudXpBar').style.width = `${Math.min(100, (run.xp / run.xpNeed) * 100).toFixed(1)}%`;
+
+    const mp = document.getElementById('hudMutantPill');
+    if (run.mutantAlive > 0) {
+      mp.style.display = 'block';
+      mp.textContent = `⚡ 적응 개체 ${fmtNum(run.mutantAlive)}`;
+    } else {
+      mp.style.display = 'none';
+    }
+  }
+
+  // =========================================================================
+  // 15. GAMEPLAY RENDERING (BG CANVAS + WEBGL2 RABBITS + 2D VFX OVERLAY)
+  // =========================================================================
+  function resizeGameCanvases() {
+    if (!run) return;
+    const r = arenaWrap.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    run.dpr = dpr;
+    const cw = Math.max(1, Math.floor(r.width * dpr));
+    const ch = Math.max(1, Math.floor(r.height * dpr));
+    bgCanvas.width = cw;
+    bgCanvas.height = ch;
+    renderer.resize(r.width, r.height, dpr);
+    fxCanvas.width = cw;
+    fxCanvas.height = ch;
+
+    const padX = 8 * dpr;
+    const padTop = 94 * dpr;
+    const padBot = 36 * dpr;
+    const availW = Math.max(50, cw - padX * 2);
+    const availH = Math.max(50, ch - padTop - padBot);
+    const aspect = run.stage.worldW / run.stage.worldH;
+    let vw = availW, vh = availW / aspect;
+    if (vh > availH) {
+      vh = availH;
+      vw = vh * aspect;
+    }
+    run.viewRect = {
+      x: (cw - vw) * 0.5,
+      y: padTop + (availH - vh) * 0.5,
+      w: vw,
+      h: vh
+    };
+    drawStaticArenaBackground(run.timeStopDur > 0);
+  }
+  window.addEventListener('resize', resizeGameCanvases);
+
+  function renderGame() {
+    if (!run) return;
+    const st = run.stage;
+    const vr = run.viewRect;
+    const scale = vr.w / st.worldW;
+    const stats = getPlayerStats();
+    const timeStopAlpha = run.timeStopDur > 0 ? Math.min(1, run.timeStopDur * 2.5) : 0;
+    const preBreedWarn = run.breedTimer < 0.85 && run.timeStopDur <= 0;
+
+    // 1. WebGL2 Instanced Rabbits (transparent overlay on top of bgCanvas!)
+    renderer.render(sim.count, st.worldW, st.worldH, vr, timeStopAlpha, preBreedWarn, sim);
+
+    // 2. Transparent 2D VFX Overlay (on top of rabbits!)
+    const c = fxCtx;
+    c.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+
+    const shakeX = run.screenShake > 0 ? (Math.random() - 0.5) * run.screenShake * run.dpr : 0;
+    const shakeY = run.screenShake > 0 ? (Math.random() - 0.5) * run.screenShake * run.dpr : 0;
+
+    c.save();
+    c.translate(vr.x + shakeX, vr.y + shakeY);
+
+    // Warning border pulse when plague or near cap
+    if (run.plagueSprayTimer > 0) {
+      const pulse = 0.08 + Math.sin(run.elapsed * 7) * 0.035;
+      c.fillStyle = `rgba(74, 214, 58, ${pulse})`;
+      c.fillRect(0, 0, vr.w, vr.h);
+      c.strokeStyle = '#65d954';
+      c.lineWidth = 4 * run.dpr;
+      c.strokeRect(0, 0, vr.w, vr.h);
+    } else if (sim.count > st.cap * 0.8) {
+      c.strokeStyle = `rgba(227, 59, 43, ${0.55 + Math.sin(run.elapsed * 10) * 0.35})`;
+      c.lineWidth = 5 * run.dpr;
+      c.strokeRect(0, 0, vr.w, vr.h);
+    }
+
+    // Estrus Lure / Pheromone Aura
+    const ppx = run.px * scale;
+    const ppy = run.py * scale;
+    if (stats.lureOn) {
+      const lr = stats.lureRadius * scale;
+      const pulse = (run.elapsed * 1.4) % 1;
+      c.fillStyle = 'rgba(255, 105, 180, 0.08)';
+      c.beginPath();
+      c.arc(ppx, ppy, lr, 0, Math.PI * 2);
+      c.fill();
+
+      c.strokeStyle = 'rgba(255, 118, 185, 0.6)';
+      c.lineWidth = 2 * run.dpr;
+      c.setLineDash([6 * run.dpr, 5 * run.dpr]);
+      c.beginPath();
+      c.arc(ppx, ppy, lr, 0, Math.PI * 2);
+      c.stroke();
+      c.setLineDash([]);
+
+      c.strokeStyle = `rgba(255, 130, 195, ${(1 - pulse) * 0.5})`;
+      c.beginPath();
+      c.arc(ppx, ppy, lr * pulse, 0, Math.PI * 2);
+      c.stroke();
+    }
+
+    if (timeStopAlpha > 0.05) {
+      c.strokeStyle = `rgba(255, 224, 112, ${timeStopAlpha * 0.7})`;
+      c.lineWidth = 4 * run.dpr;
+      c.beginPath();
+      c.arc(ppx, ppy, Math.max(vr.w, vr.h) * (1 - Math.min(0.85, run.timeStopDur * 0.1)), 0, Math.PI * 2);
+      c.stroke();
+    }
+
+    for (let i = 0; i < run.rings.length; i++) {
+      const rg = run.rings[i];
+      const prog = 1 - rg.life / rg.maxLife;
+      c.strokeStyle = rg.color;
+      c.globalAlpha = Math.max(0, 1 - prog);
+      c.lineWidth = 3.5 * run.dpr;
+      c.beginPath();
+      c.arc(rg.x * scale, rg.y * scale, rg.r * scale * (0.35 + prog * 0.65), 0, Math.PI * 2);
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+
+    for (let i = 0; i < run.slashes.length; i++) {
+      const sl = run.slashes[i];
+      const alpha = Math.max(0, sl.life / sl.maxLife);
+      c.save();
+      c.globalAlpha = alpha;
+      if (sl.kind === 'bat' || sl.kind === 'tray') {
+        c.translate(sl.x * scale, sl.y * scale);
+        c.fillStyle = sl.kind === 'tray' ? 'rgba(225, 240, 255, 0.34)' : 'rgba(255, 232, 165, 0.32)';
+        c.strokeStyle = sl.kind === 'tray' ? '#e3f0ff' : '#ffdf85';
+        c.lineWidth = (sl.kind === 'tray' ? 3 : 4) * run.dpr;
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.arc(0, 0, sl.r * scale, sl.angle - sl.halfArc, sl.angle + sl.halfArc);
+        c.closePath();
+        c.fill();
+        c.stroke();
+      } else {
+        c.translate(sl.x * scale, sl.y * scale);
+        c.rotate(sl.angle);
+        c.strokeStyle = sl.kind === 'kick' ? '#ff6b35' : '#ffffff';
+        c.lineWidth = (sl.kind === 'kick' ? 4 : 3) * run.dpr;
+        c.beginPath();
+        c.arc(0, 0, sl.r * scale * (1.2 - alpha * 0.4), -0.8, 0.8);
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    // Drone Laser Beams
+    for (let i = 0; i < run.lasers.length; i++) {
+      const ls = run.lasers[i];
+      c.save();
+      c.globalAlpha = Math.max(0, ls.life / ls.maxLife);
+      c.strokeStyle = ls.color;
+      c.lineWidth = 3 * run.dpr;
+      c.beginPath();
+      c.moveTo(ls.x1 * scale, ls.y1 * scale);
+      c.lineTo(ls.x2 * scale, ls.y2 * scale);
+      c.stroke();
+      c.restore();
+    }
+
+    for (let i = 0; i < run.projectiles.length; i++) {
+      const pr = run.projectiles[i];
+      const x = pr.x * scale, y = pr.y * scale;
+      c.save();
+      if (pr.kind === 'wind') {
+        const ang = Math.atan2(pr.vy, pr.vx);
+        c.translate(x, y);
+        c.rotate(ang);
+        c.strokeStyle = 'rgba(220, 245, 255, 0.9)';
+        c.lineWidth = 4 * run.dpr;
+        c.beginPath();
+        c.arc(-pr.r * scale * 0.3, 0, pr.r * scale * 0.85, -1.0, 1.0);
+        c.stroke();
+      } else if (pr.kind === 'tray_boom') {
+        c.translate(x, y);
+        c.rotate(run.elapsed * 18);
+        c.fillStyle = '#e8f1fa';
+        c.strokeStyle = '#6f8194';
+        c.lineWidth = 2 * run.dpr;
+        c.beginPath();
+        c.ellipse(0, 0, pr.r * scale * 0.9, pr.r * scale * 0.65, 0, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+      } else {
+        c.fillStyle = pr.kind === 'pistol' ? '#ffe066' : (pr.kind === 'explosive' ? '#ff5522' : '#fff2a6');
+        c.beginPath();
+        c.arc(x, y, Math.max(2.5 * run.dpr, pr.r * scale * 0.65), 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+    }
+
+    // Independent Hunting Pets (시종, 에뮤 용병대, 구제 드론)
+    renderPets(c, scale);
+
+    for (let i = 0; i < run.pops.length; i++) {
+      const pp = run.pops[i];
+      c.fillStyle = pp.color;
+      c.globalAlpha = Math.max(0, pp.life / 0.24);
+      c.beginPath();
+      c.arc(pp.x * scale, pp.y * scale, pp.r * scale * (1.4 - pp.life * 3), 0, Math.PI * 2);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+
+    // 0.1% Adapted Mutant Target Warning Reticles
+    if (run.mutantAlive > 0) {
+      let drawn = 0;
+      const pulse = 1 + Math.sin(run.elapsed * 12) * 0.2;
+      c.strokeStyle = '#ff44dc';
+      c.lineWidth = 2.2 * run.dpr;
+      for (let i = 0; i < sim.count && drawn < 12; i++) {
+        if (sim.rFlags[i] & FLAG_ADAPTED) {
+          const mx = sim.rx[i] * scale;
+          const my = sim.ry[i] * scale;
+          c.beginPath();
+          c.arc(mx, my, 13 * run.dpr * pulse, 0, Math.PI * 2);
+          c.stroke();
+          drawn++;
+        }
+      }
+    }
+
+    // Player Character (Top-Down Victorian Aristocrat)
+    const prSz = Math.max(12 * run.dpr, 18 * scale);
+    const bob = Math.sin(run.pMoveDist * 0.08) * 1.8 * run.dpr;
+    c.save();
+    c.translate(ppx, ppy + bob);
+    c.fillStyle = 'rgba(0,0,0,0.32)';
+    c.beginPath();
+    c.ellipse(0, prSz * 0.72, prSz * 0.78, prSz * 0.35, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#a82627';
+    c.strokeStyle = '#24160e';
+    c.lineWidth = 2 * run.dpr;
+    c.beginPath();
+    c.ellipse(0, 2 * run.dpr, prSz * 0.86, prSz * 0.65, 0, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#1f1916';
+    c.beginPath();
+    c.arc(0, -3 * run.dpr, prSz * 0.62, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#b8332a';
+    c.beginPath();
+    c.arc(0, -3 * run.dpr, prSz * 0.44, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#2c2420';
+    c.beginPath();
+    c.arc(0, -3 * run.dpr, prSz * 0.37, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#ffd875';
+    c.beginPath();
+    c.arc(Math.cos(run.pAngle) * prSz * 0.72, Math.sin(run.pAngle) * prSz * 0.72, 2.8 * run.dpr, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+
+    // Floating Cash / Mutant Text
+    c.font = `900 ${Math.round(12 * run.dpr)}px system-ui, sans-serif`;
+    c.textAlign = 'center';
+    for (let i = 0; i < run.floatTexts.length; i++) {
+      const ft = run.floatTexts[i];
+      c.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+      c.strokeStyle = '#22150d';
+      c.lineWidth = 3 * run.dpr;
+      c.strokeText(ft.text, ft.x * scale, ft.y * scale);
+      c.fillStyle = ft.color;
+      c.fillText(ft.text, ft.x * scale, ft.y * scale);
+    }
+    c.globalAlpha = 1;
+
+    c.restore();
+
+    if (input.active) {
+      const ox = input.originX * run.dpr;
+      const oy = input.originY * run.dpr;
+      const kx = (input.originX + input.dx * 42) * run.dpr;
+      const ky = (input.originY + input.dy * 42) * run.dpr;
+      c.fillStyle = 'rgba(255, 245, 224, 0.14)';
+      c.strokeStyle = 'rgba(255, 232, 180, 0.5)';
+      c.lineWidth = 2 * run.dpr;
+      c.beginPath();
+      c.arc(ox, oy, 44 * run.dpr, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+
+      c.fillStyle = 'rgba(255, 224, 130, 0.78)';
+      c.beginPath();
+      c.arc(kx, ky, 18 * run.dpr, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+
+  function renderPets(c, scale) {
+    const dpr = run.dpr;
+    const bLv = draftLv('pet_butler');
+
+    // 1. 🎩 시종 (Victorian Butler)
+    for (let i = 0; i < run.pets.butlers.length; i++) {
+      const b = run.pets.butlers[i];
+      const bx = b.x * scale, by = b.y * scale;
+      const sz = Math.max(9 * dpr, 13 * scale);
+      if (bLv >= 5) {
+        c.strokeStyle = 'rgba(255, 130, 195, 0.36)';
+        c.lineWidth = 1.5 * dpr;
+        c.setLineDash([4 * dpr, 4 * dpr]);
+        c.beginPath();
+        c.arc(bx, by, 125 * scale * (run.stage.worldW / 680), 0, Math.PI * 2);
+        c.stroke();
+        c.setLineDash([]);
+      }
+      c.save();
+      c.translate(bx, by);
+      // Black butler coat
+      c.fillStyle = '#1f232b';
+      c.strokeStyle = '#0e1014';
+      c.lineWidth = 1.8 * dpr;
+      c.beginPath();
+      c.ellipse(0, 2 * dpr, sz * 0.82, sz * 0.65, 0, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      // Crisp white shirt V
+      c.fillStyle = '#ffffff';
+      c.beginPath();
+      c.arc(0, -1 * dpr, sz * 0.36, 0, Math.PI * 2);
+      c.fill();
+      // Shiny silver tray held forward
+      c.fillStyle = '#dce8f5';
+      c.strokeStyle = '#5c6f82';
+      c.beginPath();
+      c.arc(Math.cos(b.angle) * sz * 0.9, Math.sin(b.angle) * sz * 0.9, sz * 0.44, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.restore();
+    }
+
+    // 2. 🪶 에뮤 용병대 (Emu Mercenary Corps!)
+    for (let i = 0; i < run.pets.emus.length; i++) {
+      const em = run.pets.emus[i];
+      const ex = em.x * scale, ey = em.y * scale;
+      const sz = Math.max(11 * dpr, 16 * scale);
+      const dir = em.vx < 0 ? -1 : 1;
+      const stride = Math.sin(em.legPhase) * 4 * dpr;
+      c.save();
+      c.translate(ex, ey);
+      c.scale(dir, 1);
+      // Shadow
+      c.fillStyle = 'rgba(0,0,0,0.28)';
+      c.beginPath();
+      c.ellipse(0, sz * 0.72, sz * 0.85, sz * 0.32, 0, 0, Math.PI * 2);
+      c.fill();
+      // Fast running legs
+      c.strokeStyle = '#3a2c22';
+      c.lineWidth = 2.2 * dpr;
+      c.beginPath();
+      c.moveTo(-2 * dpr, 2 * dpr); c.lineTo(-2 * dpr + stride, sz * 0.75);
+      c.moveTo(3 * dpr, 2 * dpr); c.lineTo(3 * dpr - stride, sz * 0.75);
+      c.stroke();
+      // Shaggy brown-grey emu body
+      c.fillStyle = '#6b5748';
+      c.strokeStyle = '#241a14';
+      c.lineWidth = 1.8 * dpr;
+      c.beginPath();
+      c.ellipse(-2 * dpr, 0, sz * 0.85, sz * 0.58, -0.15, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      // Long neck & head
+      c.strokeStyle = '#534338';
+      c.lineWidth = 4 * dpr;
+      c.beginPath();
+      c.moveTo(sz * 0.45, -sz * 0.15);
+      c.lineTo(sz * 0.85, -sz * 0.85);
+      c.stroke();
+      // Head + sharp beak
+      c.fillStyle = '#473930';
+      c.beginPath();
+      c.arc(sz * 0.88, -sz * 0.92, sz * 0.34, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#d99a3a';
+      c.beginPath();
+      c.moveTo(sz * 1.12, -sz * 0.96);
+      c.lineTo(sz * 1.52, -sz * 0.84);
+      c.lineTo(sz * 1.12, -sz * 0.76);
+      c.closePath();
+      c.fill();
+      // Iconic tiny military helmet on Emu Mercenary!
+      c.fillStyle = '#4c6638';
+      c.strokeStyle = '#223018';
+      c.lineWidth = 1.4 * dpr;
+      c.beginPath();
+      c.arc(sz * 0.85, -sz * 1.02, sz * 0.38, Math.PI, 0);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.restore();
+    }
+
+    // 3. 🛸 구제 드론 (Outback Drone)
+    for (let i = 0; i < run.pets.drones.length; i++) {
+      const dr = run.pets.drones[i];
+      const dx = dr.x * scale, dy = dr.y * scale;
+      const sz = Math.max(8 * dpr, 11 * scale);
+      c.save();
+      c.translate(dx, dy - 6 * dpr);
+      // Spinning rotors
+      c.strokeStyle = 'rgba(200, 245, 255, 0.75)';
+      c.lineWidth = 1.6 * dpr;
+      const rOff = sz * 0.9;
+      [[-rOff, -rOff * 0.5], [rOff, -rOff * 0.5], [-rOff, rOff * 0.5], [rOff, rOff * 0.5]].forEach(([rx, ry]) => {
+        c.beginPath();
+        c.arc(rx, ry, sz * 0.42, dr.rotor, dr.rotor + Math.PI * 1.3);
+        c.stroke();
+      });
+      // Drone chassis
+      c.fillStyle = '#2b3947';
+      c.strokeStyle = '#7bf5ff';
+      c.lineWidth = 1.8 * dpr;
+      c.beginPath();
+      c.ellipse(0, 0, sz * 0.85, sz * 0.55, 0, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      // Glowing eye core
+      c.fillStyle = '#4ff4ff';
+      c.beginPath();
+      c.arc(0, 0, sz * 0.28, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+  }
+
+  // =========================================================================
+  // 16. LOBBY & UPGRADE TREE UI
+  // =========================================================================
+  let currentTab = 'gentleman';
+  let inspectedWeapon = save.equippedWeapon;
+
+  function isStageUnlocked(idx) { return save.sandboxAll || idx <= save.unlockedStage; }
+  function isHardUnlocked(idx) { return save.sandboxAll || save.clearedNormal[idx]; }
+
+  function updateLobbyUI() {
+    document.getElementById('lobbyMoney').textContent = `$${fmtNum(save.money)}`;
+    const st = STAGES[save.selectedStage];
+    const unlocked = isStageUnlocked(st.id);
+    const hardUnlocked = isHardUnlocked(st.id);
+    if (save.selectedHard && !hardUnlocked) save.selectedHard = false;
+
+    document.getElementById('aristocratSpeaker').textContent = st.speaker;
+    document.getElementById('aristocratQuote').textContent = unlocked
+      ? st.quote
+      : `🔒 이전 스테이지를 0마리 박멸하면 해금됩니다. (설정에서 자유 해금 가능)`;
+
+    document.getElementById('stageTitle').textContent = st.name;
+    const totalStart = st.startAdults + st.startJuvs + st.startKits + st.startMutants;
+    const bTime = (st.breedTime * (save.selectedHard ? 0.88 : 1)).toFixed(1);
+    document.getElementById('stageStats').textContent =
+      `시작 ${fmtNum(totalStart)}마리 · 한계 ${fmtNum(st.cap)} · 번식 ${bTime}s${save.selectedHard ? ' · 보상 3x' : ''}`;
+
+    document.getElementById('btnPrevStage').disabled = save.selectedStage <= 0;
+    document.getElementById('btnNextStage').disabled = save.selectedStage >= STAGES.length - 1;
+
+    const btnN = document.getElementById('btnModeNormal');
+    const btnH = document.getElementById('btnModeHard');
+    btnN.className = `mode-btn normal ${!save.selectedHard ? 'active' : ''}`;
+    btnH.className = `mode-btn hard ${save.selectedHard ? 'active' : ''} ${!hardUnlocked ? 'locked' : ''}`;
+    btnH.textContent = hardUnlocked ? '하드 🔥' : '하드 🔒';
+
+    const eqW = WEAPONS[save.equippedWeapon];
+    document.getElementById('equippedSummary').textContent = `${eqW.icon} ${eqW.name}`;
+
+    const startBtn = document.getElementById('btnStartRun');
+    startBtn.disabled = !unlocked;
+    startBtn.textContent = unlocked ? (save.selectedHard ? '하드 출격!' : '출격!') : '잠김 🔒';
+
+    document.getElementById('btnSound').textContent = save.soundOn ? '🔊' : '🔇';
+    document.getElementById('setSoundToggle').textContent = save.soundOn ? 'ON' : 'OFF';
+    document.getElementById('setSoundToggle').className = `toggle-pill ${save.soundOn ? 'on' : ''}`;
+    document.getElementById('setSandboxToggle').textContent = save.sandboxAll ? 'ON' : 'OFF';
+    document.getElementById('setSandboxToggle').className = `toggle-pill ${save.sandboxAll ? 'on' : ''}`;
+    syncAutoMoveUI();
+
+    rebuildDioramaBunnies(st);
+    renderUpgradeTab();
+  }
+
+  function syncAutoMoveUI() {
+    const hudBtn = document.getElementById('btnAutoMove');
+    if (hudBtn) {
+      hudBtn.textContent = save.autoMove ? '🤖 자동 ON' : '🕹️ 수동';
+      hudBtn.className = `status-pill auto-toggle-pill ${save.autoMove ? 'on' : ''}`;
+    }
+    const setBtn = document.getElementById('setAutoMoveToggle');
+    if (setBtn) {
+      setBtn.textContent = save.autoMove ? 'ON' : 'OFF';
+      setBtn.className = `toggle-pill ${save.autoMove ? 'on' : ''}`;
+    }
+  }
+
+  function renderUpgradeCard(def, lockedReason = '') {
+    const lv = upgLv(def.id);
+    const maxed = lv >= def.max;
+    const cost = upgCost(def);
+    const canBuy = !maxed && !lockedReason && save.money >= cost;
+
+    const card = document.createElement('div');
+    card.className = `upg-card ${def.milestone ? 'milestone' : ''}`;
+    card.innerHTML = `
+      <div class="upg-info">
+        <div class="upg-head">
+          <span class="upg-name">${def.name}</span>
+          <span class="upg-lv">${maxed ? 'MAX' : `Lv.${lv}/${def.max}`}</span>
+        </div>
+        <div class="upg-desc">${lockedReason || def.desc}</div>
+        ${def.tip ? `<div class="upg-tip">${def.tip}</div>` : ''}
+      </div>
+      <button class="upg-buy ${maxed ? 'maxed' : ''}" ${!canBuy ? 'disabled' : ''}>
+        ${maxed ? '완료' : (lockedReason ? '잠김' : `$${fmtNum(cost)}`)}
+      </button>
+    `;
+    if (canBuy) {
+      card.querySelector('.upg-buy').addEventListener('click', () => {
+        if (save.money < cost) return;
+        save.money -= cost;
+        save.upgrades[def.id] = lv + 1;
+        SFX.buy();
+        persistSave();
+        updateLobbyUI();
+      });
+    }
+    return card;
+  }
+
+  function renderUpgradeTab() {
+    const container = document.getElementById('upgradeList');
+    container.innerHTML = '';
+
+    if (currentTab === 'weapons') {
+      const picker = document.createElement('div');
+      picker.className = 'weapon-picker';
+      Object.values(WEAPONS).forEach(w => {
+        const unlocked = save.unlockedWeapons[w.id];
+        const pill = document.createElement('button');
+        pill.className = `w-pill ${inspectedWeapon === w.id ? 'selected' : ''} ${save.equippedWeapon === w.id ? 'equipped' : ''} ${!unlocked ? 'locked' : ''}`;
+        pill.innerHTML = `<span class="w-pill-icon">${w.icon}</span><span class="w-pill-name">${w.name}</span>`;
+        pill.addEventListener('click', () => {
+          inspectedWeapon = w.id;
+          renderUpgradeTab();
+        });
+        picker.appendChild(pill);
+      });
+      container.appendChild(picker);
+
+      const w = WEAPONS[inspectedWeapon];
+      const unlocked = save.unlockedWeapons[w.id];
+      const equipped = save.equippedWeapon === w.id;
+      const banner = document.createElement('div');
+      banner.className = 'weapon-banner';
+      banner.innerHTML = `
+        <div class="weapon-banner-info">
+          <div class="weapon-banner-title">${w.icon} ${w.name}</div>
+          <div class="weapon-banner-desc">${w.desc}</div>
+          <div class="weapon-banner-quote">${w.quote}</div>
+        </div>
+        <button class="equip-btn ${equipped ? 'active' : (unlocked ? 'ready' : 'buy')}" ${!unlocked && save.money < w.unlockCost ? 'disabled' : ''}>
+          ${equipped ? '장착 중' : (unlocked ? '장착하기' : `해금 $${fmtNum(w.unlockCost)}`)}
+        </button>
+      `;
+      banner.querySelector('.equip-btn').addEventListener('click', () => {
+        if (!unlocked) {
+          if (save.money < w.unlockCost) return;
+          save.money -= w.unlockCost;
+          save.unlockedWeapons[w.id] = true;
+          save.equippedWeapon = w.id;
+          SFX.buy();
+          persistSave();
+          updateLobbyUI();
+        } else if (!equipped) {
+          save.equippedWeapon = w.id;
+          SFX.buy();
+          persistSave();
+          updateLobbyUI();
+        }
+      });
+      container.appendChild(banner);
+
+      META_UPGRADES.weapons[inspectedWeapon].forEach(def => {
+        container.appendChild(renderUpgradeCard(def, !unlocked ? `${w.name} 해금 시 강화 가능` : ''));
+      });
+      return;
+    }
+
+    META_UPGRADES[currentTab].forEach(def => {
+      const reqMissing = def.req && upgLv(def.req) <= 0 ? '먼저 [토끼 발정기 루어]를 해금하세요.' : '';
+      container.appendChild(renderUpgradeCard(def, reqMissing));
+    });
+  }
+
+  // =========================================================================
+  // 17. EVENT BINDINGS & MAIN RAF LOOP
+  // =========================================================================
+  document.getElementById('tabsBar').addEventListener('click', e => {
+    const btn = e.target.closest('.tab-btn');
+    if (!btn) return;
+    currentTab = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+    renderUpgradeTab();
+  });
+
+  document.getElementById('btnPrevStage').addEventListener('click', () => {
+    if (save.selectedStage > 0) {
+      save.selectedStage--;
+      persistSave();
+      updateLobbyUI();
+    }
+  });
+  document.getElementById('btnNextStage').addEventListener('click', () => {
+    if (save.selectedStage < STAGES.length - 1) {
+      save.selectedStage++;
+      persistSave();
+      updateLobbyUI();
+    }
+  });
+
+  document.getElementById('btnModeNormal').addEventListener('click', () => {
+    save.selectedHard = false;
+    persistSave();
+    updateLobbyUI();
+  });
+  document.getElementById('btnModeHard').addEventListener('click', () => {
+    if (!isHardUnlocked(save.selectedStage)) return;
+    save.selectedHard = true;
+    persistSave();
+    updateLobbyUI();
+  });
+
+  document.getElementById('btnStartRun').addEventListener('click', () => {
+    if (!isStageUnlocked(save.selectedStage)) return;
+    startRun();
+  });
+
+  document.getElementById('btnPause').addEventListener('click', () => {
+    if (!run || run.ended) return;
+    run.paused = true;
+    document.getElementById('pauseModal').classList.add('open');
+  });
+  document.getElementById('btnResume').addEventListener('click', () => {
+    if (!run) return;
+    document.getElementById('pauseModal').classList.remove('open');
+    run.paused = false;
+  });
+  document.getElementById('btnRetreat').addEventListener('click', () => {
+    document.getElementById('pauseModal').classList.remove('open');
+    endRun(false, true);
+  });
+
+  document.getElementById('btnToLobby').addEventListener('click', returnToLobby);
+  document.getElementById('btnRetry').addEventListener('click', startRun);
+
+  document.getElementById('btnSound').addEventListener('click', () => {
+    save.soundOn = !save.soundOn;
+    if (save.soundOn) SFX.unlock();
+    persistSave();
+    updateLobbyUI();
+  });
+  document.getElementById('btnSettings').addEventListener('click', () => {
+    document.getElementById('settingsModal').classList.add('open');
+  });
+  document.getElementById('btnCloseSettings').addEventListener('click', () => {
+    document.getElementById('settingsModal').classList.remove('open');
+  });
+  document.getElementById('btnAutoMove').addEventListener('click', e => {
+    e.stopPropagation();
+    save.autoMove = !save.autoMove;
+    SFX.buy();
+    persistSave();
+    syncAutoMoveUI();
+  });
+  document.getElementById('setAutoMoveToggle').addEventListener('click', () => {
+    save.autoMove = !save.autoMove;
+    SFX.buy();
+    persistSave();
+    syncAutoMoveUI();
+  });
+  document.getElementById('setSoundToggle').addEventListener('click', () => {
+    save.soundOn = !save.soundOn;
+    if (save.soundOn) SFX.unlock();
+    persistSave();
+    updateLobbyUI();
+  });
+  document.getElementById('setSandboxToggle').addEventListener('click', () => {
+    save.sandboxAll = !save.sandboxAll;
+    persistSave();
+    updateLobbyUI();
+  });
+  document.getElementById('btnResetSave').addEventListener('click', () => {
+    save = createDefaultSave();
+    inspectedWeapon = 'fists';
+    persistSave();
+    document.getElementById('settingsModal').classList.remove('open');
+    updateLobbyUI();
+  });
+
+  let dioTouchX = null;
+  const dioWrap = document.getElementById('dioramaWrap');
+  dioWrap.addEventListener('touchstart', e => {
+    if (e.touches.length === 1) dioTouchX = e.touches[0].clientX;
+  }, { passive: true });
+  dioWrap.addEventListener('touchend', e => {
+    if (dioTouchX === null) return;
+    const dx = e.changedTouches[0].clientX - dioTouchX;
+    dioTouchX = null;
+    if (dx < -45 && save.selectedStage < STAGES.length - 1) {
+      save.selectedStage++;
+      persistSave();
+      updateLobbyUI();
+    } else if (dx > 45 && save.selectedStage > 0) {
+      save.selectedStage--;
+      persistSave();
+      updateLobbyUI();
+    }
+  }, { passive: true });
+
+  function syncSpeedUI() {
+    const btn = document.getElementById('btnSpeed');
+    if (!btn) return;
+    const spd = (run ? run.speedMult : save.speedMult) || 1;
+    btn.textContent = `${spd}x`;
+    btn.className = `hud-speed-btn ${spd > 1 ? 'fast' : ''}`;
+  }
+
+  document.getElementById('btnSpeed').addEventListener('click', e => {
+    e.stopPropagation();
+    const next = ((run ? run.speedMult : save.speedMult) || 1) === 1 ? 2 : 1;
+    save.speedMult = next;
+    if (run) run.speedMult = next;
+    SFX.buy();
+    persistSave();
+    syncSpeedUI();
+  });
+
+  document.getElementById('btnDeck').addEventListener('click', e => {
+    e.stopPropagation();
+    if (!run || run.ended) return;
+    run.paused = true;
+    renderDeckModal();
+    document.getElementById('deckModal').classList.add('open');
+  });
+  document.getElementById('btnCloseDeck').addEventListener('click', () => {
+    document.getElementById('deckModal').classList.remove('open');
+    if (run && !run.ended && !document.getElementById('draftModal').classList.contains('open')) {
+      run.paused = false;
+    }
+  });
+
+  let lastFrame = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
+    lastFrame = now;
+
+    if (run && !run.ended) {
+      const steps = run.speedMult || 1;
+      for (let s = 0; s < steps; s++) {
+        if (!run || run.paused || run.ended) break;
+        updateGame(dt);
+      }
+      if (run) renderGame();
+    } else {
+      renderDiorama(dt);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  updateLobbyUI();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
